@@ -1,4 +1,4 @@
-#include "graph.h"
+﻿#include "graph.h"
 
 #include <algorithm>
 #include <cctype>
@@ -73,6 +73,31 @@ void Graph::add_edge_by_number(int v1, int v2, int w) {
     add_edge(v1 - 1, v2 - 1, w);
 }
 
+void Graph::remove_vertex(int v) {
+    if (v < 0 || v >= vertex_count) return;
+    adj.erase(adj.begin() + v);
+    --vertex_count;
+    for (std::vector<Edge>& list : adj) {
+        list.erase(std::remove_if(list.begin(), list.end(),
+            [v](const Edge& e) { return e.to == v; }), list.end());
+        for (Edge& e : list) {
+            if (e.to > v) --e.to;
+        }
+    }
+}
+
+void Graph::remove_edge(int v1, int v2) {
+    if (v1 < 0 || v1 >= vertex_count || v2 < 0 || v2 >= vertex_count) return;
+    std::vector<Edge>& l1 = adj[v1];
+    l1.erase(std::remove_if(l1.begin(), l1.end(),
+        [v2](const Edge& e) { return e.to == v2; }), l1.end());
+    if (!type && v1 != v2) {
+        std::vector<Edge>& l2 = adj[v2];
+        l2.erase(std::remove_if(l2.begin(), l2.end(),
+            [v1](const Edge& e) { return e.to == v1; }), l2.end());
+    }
+}
+
 int Graph::get_weight(int v1, int v2) const {
     if (index_of(v1) == -1 || index_of(v2) == -1) return -1;
     for (const Edge& e : adj[v1]) {
@@ -83,6 +108,14 @@ int Graph::get_weight(int v1, int v2) const {
 
 bool Graph::is_edge(int v1, int v2) const {
     return get_weight(v1, v2) != -1;
+}
+
+void Graph::list_of_vertices() const {
+    std::cout << "Vertices (" << vertex_count << "):";
+    for (int i = 0; i < vertex_count; ++i) {
+        std::cout << ' ' << i + 1;
+    }
+    std::cout << '\n';
 }
 
 void Graph::list_of_edges() const {
@@ -357,46 +390,58 @@ void Graph::print_report(std::ostream& out) const {
     out << '\n';
 
     // Минимальное остовное дерево: Краскал, направления дуг не учитываются.
+    // Для несвязного графа секция MST не печатается (как в эталоне).
     if (connected) {
-        struct KEdge { int u, v, w; };
-        std::vector<KEdge> edges;
-        for (int u = 0; u < n; ++u) {
-            for (int v = u + 1; v < n; ++v) {
-                int w1 = get_weight(u, v);
-                int w2 = get_weight(v, u);
-                int w = -1;
-                if (w1 != -1 && w2 != -1) w = std::min(w1, w2);
-                else if (w1 != -1) w = w1;
-                else if (w2 != -1) w = w2;
-                if (w != -1) edges.push_back({u, v, w});
-            }
-        }
-        std::stable_sort(edges.begin(), edges.end(),
-            [](const KEdge& a, const KEdge& b) { return a.w < b.w; });
-
-        std::vector<int> p(n);
-        std::iota(p.begin(), p.end(), 0);
-        std::function<int(int)> find = [&](int x) {
-            return p[x] == x ? x : p[x] = find(p[x]);
-        };
-        std::vector<KEdge> mst;
-        long long total = 0;
-        for (const KEdge& e : edges) {
-            int a = find(e.u), b = find(e.v);
-            if (a == b) continue;
-            p[a] = b;
-            mst.push_back(e);
-            total += e.w;
-            if ((int)mst.size() == n - 1) break;
-        }
-
-        out << "Weight of minimum spanning tree: " << total << "\n";
+        MSTResult r = compute_mst();
+        out << "Weight of minimum spanning tree: " << r.total_weight << "\n";
         out << "Spanning tree:\n";
-        for (size_t i = 0; i < mst.size(); ++i) {
+        for (size_t i = 0; i < r.edges.size(); ++i) {
             if (i) out << '\n';
-            out << mst[i].u + 1 << '-' << mst[i].v + 1 << " : " << mst[i].w;
+            out << r.edges[i].u + 1 << '-' << r.edges[i].v + 1 << " : " << r.edges[i].w;
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Минимальное остовное дерево: алгоритм Краскала (DSU), без учёта направлений.
+// ---------------------------------------------------------------------------
+Graph::MSTResult Graph::compute_mst() const {
+    const int n = vertex_count;
+    MSTResult result;
+
+    // Собираем рёбра без учёта направлений; если есть и u->v, и v->u,
+    // берём минимальный вес.
+    std::vector<MSTEdge> edges;
+    for (int u = 0; u < n; ++u) {
+        for (int v = u + 1; v < n; ++v) {
+            int w1 = get_weight(u, v);
+            int w2 = get_weight(v, u);
+            int w = -1;
+            if (w1 != -1 && w2 != -1) w = std::min(w1, w2);
+            else if (w1 != -1) w = w1;
+            else if (w2 != -1) w = w2;
+            if (w != -1) edges.push_back({u, v, w});
+        }
+    }
+    std::stable_sort(edges.begin(), edges.end(),
+        [](const MSTEdge& a, const MSTEdge& b) { return a.w < b.w; });
+
+    // DSU с поиском через лямбду (сжатие путей).
+    std::vector<int> p(n);
+    std::iota(p.begin(), p.end(), 0);
+    std::function<int(int)> find = [&](int x) {
+        return p[x] == x ? x : p[x] = find(p[x]);
+    };
+    for (const MSTEdge& e : edges) {
+        int a = find(e.u), b = find(e.v);
+        if (a == b) continue;
+        p[a] = b;
+        result.edges.push_back(e);
+        result.total_weight += e.w;
+        if ((int)result.edges.size() == n - 1) break;
+    }
+    result.connected = ((int)result.edges.size() == n - 1);
+    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -426,16 +471,176 @@ void Graph::bellman_ford(int start_vertex) const {
         std::cout << i << ": "
                   << (d[i] == INF ? std::string("infinity") : std::to_string(d[i])) << '\n';
     }
+    if (has_negative_cycle())
+        std::cout << "Warning: negative-weight cycle detected, "
+                     "distances are unreliable.\n";
+}
+
+void Graph::shortest_path(int from, int to) const {
+    const int n = vertex_count;
+    if (from < 0 || from >= n || to < 0 || to >= n) return;
+    const long long INF = std::numeric_limits<long long>::max() / 4;
+    std::vector<long long> d(n, INF);
+    std::vector<int> parent(n, -1);
+    d[from] = 0;
+    for (int iter = 0; iter < n - 1; ++iter) {
+        bool changed = false;
+        for (int u = 0; u < n; ++u) {
+            if (d[u] == INF) continue;
+            for (const Edge& e : adj[u]) {
+                if (d[e.to] > d[u] + e.weight) {
+                    d[e.to] = d[u] + e.weight;
+                    parent[e.to] = u;
+                    changed = true;
+                }
+            }
+        }
+        if (!changed) break;
+    }
+    if (d[to] == INF) {
+        std::cout << "No path from " << from + 1 << " to " << to + 1 << '\n';
+        return;
+    }
+    // Восстановление пути по массиву предков (с защитой от циклов предков).
+    std::vector<int> path;
+    int cur = to;
+    while (cur != -1 && (int)path.size() <= n) {
+        path.push_back(cur + 1);
+        if (cur == from) break;
+        cur = parent[cur];
+    }
+    std::reverse(path.begin(), path.end());
+    std::cout << "Shortest path " << from + 1 << " -> " << to + 1
+              << ", length = " << d[to] << ": ";
+    for (size_t i = 0; i < path.size(); ++i) {
+        if (i) std::cout << " -> ";
+        std::cout << path[i];
+    }
+    std::cout << '\n';
+}
+
+std::vector<std::vector<int>> Graph::strongly_connected_components() const {
+    const int n = vertex_count;
+    std::vector<std::vector<int>> result;
+    if (n == 0) return result;
+
+    // Списки смежности без весов: исходный и транспонированный граф.
+    std::vector<std::vector<int>> g(n), gt(n);
+    for (int u = 0; u < n; ++u) {
+        for (const Edge& e : adj[u]) {
+            g[u].push_back(e.to);
+            gt[e.to].push_back(u);
+        }
+    }
+
+    std::vector<char> used(n, 0);
+    if (!type) {
+        // Неориентированный граф: обычные компоненты связности.
+        for (int s = 0; s < n; ++s) {
+            if (used[s]) continue;
+            std::vector<int> comp;
+            std::vector<int> st;
+            st.push_back(s);
+            used[s] = 1;
+            while (!st.empty()) {
+                int u = st.back();
+                st.pop_back();
+                comp.push_back(u + 1);
+                for (int v : g[u]) {
+                    if (!used[v]) {
+                        used[v] = 1;
+                        st.push_back(v);
+                    }
+                }
+            }
+            std::sort(comp.begin(), comp.end());
+            result.push_back(comp);
+        }
+        return result;
+    }
+
+    // Косарайю: первый DFS — порядок по времени выхода.
+    std::vector<int> order;
+    for (int s = 0; s < n; ++s) {
+        if (used[s]) continue;
+        std::vector<std::pair<int, size_t>> st; // (вершина, индекс следующего соседа)
+        st.push_back({s, 0});
+        used[s] = 1;
+        while (!st.empty()) {
+            int u = st.back().first;
+            size_t& i = st.back().second;
+            if (i < g[u].size()) {
+                int v = g[u][i++];
+                if (!used[v]) {
+                    used[v] = 1;
+                    st.push_back({v, 0});
+                }
+            } else {
+                order.push_back(u);
+                st.pop_back();
+            }
+        }
+    }
+
+    // Второй DFS — по транспонированному графу в обратном порядке выхода.
+    std::fill(used.begin(), used.end(), 0);
+    for (int i = n - 1; i >= 0; --i) {
+        int s = order[i];
+        if (used[s]) continue;
+        std::vector<int> comp;
+        std::vector<int> st;
+        st.push_back(s);
+        used[s] = 1;
+        while (!st.empty()) {
+            int u = st.back();
+            st.pop_back();
+            comp.push_back(u + 1);
+            for (int v : gt[u]) {
+                if (!used[v]) {
+                    used[v] = 1;
+                    st.push_back(v);
+                }
+            }
+        }
+        std::sort(comp.begin(), comp.end());
+        result.push_back(comp);
+    }
+    return result;
+}
+
+bool Graph::has_negative_cycle() const {
+    const int n = vertex_count;
+    // Фиктивный источник: все расстояния изначально 0.
+    std::vector<long long> d(n, 0);
+    for (int iter = 0; iter < n; ++iter) {
+        bool changed = false;
+        for (int u = 0; u < n; ++u) {
+            for (const Edge& e : adj[u]) {
+                if (d[e.to] > d[u] + e.weight) {
+                    d[e.to] = d[u] + e.weight;
+                    changed = true;
+                }
+            }
+        }
+        if (!changed) return false;
+        if (iter == n - 1) return true; // улучшение на V-й итерации — цикл
+    }
+    return false;
 }
 
 void Graph::kruskal() const {
-    std::ostringstream tmp;
-    print_report(tmp);
-    std::string s = tmp.str();
-    size_t pos = s.find("Weight of minimum spanning tree:");
-    if (pos == std::string::npos) {
-        std::cout << "Graph is disconnected, no spanning tree.\n";
+    MSTResult r = compute_mst();
+    if (r.edges.empty()) {
+        std::cout << "Minimum spanning forest: no edges (graph has "
+                  << vertex_count << " isolated vertices)\n";
         return;
     }
-    std::cout << s.substr(pos);
+    std::cout << (r.connected
+                  ? "Minimum spanning tree:\n"
+                  : "Graph is disconnected, minimum spanning forest:\n");
+    for (const MSTEdge& e : r.edges) {
+        std::cout << "  " << e.u + 1 << " - " << e.v + 1
+                  << " : " << e.w << '\n';
+    }
+    std::cout << "Total weight: " << r.total_weight << '\n';
 }
