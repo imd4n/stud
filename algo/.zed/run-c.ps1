@@ -7,8 +7,18 @@ param(
 
 $ErrorActionPreference = 'Continue'
 
-if (-not (Test-Path -LiteralPath $Source)) {
+if ([string]::IsNullOrWhiteSpace($Source)) {
+    Write-Host 'No source file. Open a .c file in Zed, then press F5.' -ForegroundColor Red
+    exit 1
+}
+
+if (-not (Test-Path -LiteralPath $Source -PathType Leaf)) {
     Write-Host "Source file not found: $Source" -ForegroundColor Red
+    exit 1
+}
+
+if ([System.IO.Path]::GetExtension($Source) -ne '.c') {
+    Write-Host "Not a C source file: $Source" -ForegroundColor Red
     exit 1
 }
 
