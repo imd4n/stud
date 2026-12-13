@@ -1,0 +1,623 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Визуализации: теория графов (вариант 1c / 2a / 3b / 4a)</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --blue: #2563eb; --green: #16a34a; --red: #dc2626; --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+  header { background: linear-gradient(135deg, #1e293b, #334155); color: #fff; padding: 28px 20px; }
+  header h1 { margin: 0 0 6px; font-size: 26px; }
+  header p { margin: 0; color: #cbd5e1; }
+  nav { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--line); padding: 10px 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+  nav a { color: var(--blue); text-decoration: none; font-size: 14px; padding: 4px 8px; border-radius: 6px; }
+  nav a:hover { background: #eff6ff; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 18px 60px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; margin-bottom: 22px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  h2 { margin: 0 0 4px; font-size: 21px; }
+  h3 { margin: 18px 0 6px; font-size: 16px; }
+  .sub { color: var(--muted); margin: 0 0 14px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+  svg.graph { width: 100%; max-width: 520px; background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; display: block; }
+  .panel { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  button { font: inherit; font-size: 14px; padding: 6px 12px; border: 1px solid #cbd5e1; background: #fff; color: var(--ink); border-radius: 7px; cursor: pointer; }
+  button:hover { border-color: var(--blue); color: var(--blue); }
+  button.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  button.primary:hover { background: #1d4ed8; color: #fff; }
+  label.chk { font-size: 14px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 5px 7px; text-align: center; }
+  th { background: #f1f5f9; }
+  td.best { background: #dbeafe; font-weight: 700; color: #1e40af; }
+  td.hl { background: #fef3c7; }
+  code, .mono { font-family: Consolas, "Courier New", monospace; }
+  .note { background: #eff6ff; border-left: 4px solid var(--blue); padding: 10px 14px; border-radius: 6px; font-size: 14px; margin: 12px 0; }
+  .good { background: #f0fdf4; border-left-color: var(--green); }
+  .warn { background: #fffbeb; border-left-color: var(--amber); }
+  .step-text { font-size: 14px; min-height: 46px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .pill.blue { background: #dbeafe; color: #1e40af; }
+  .pill.green { background: #dcfce7; color: #166534; }
+  .pill.red { background: #fee2e2; color: #991b1b; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 3px 0; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; }
+  .feedback { margin-top: 10px; font-size: 14px; font-weight: 600; min-height: 22px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Теория графов на картинках</h1>
+  <p>Интерактивные визуализации к лабораторной: вариант 1c / 2a / 3b / 4a. Открой этот файл в браузере — интернет не нужен.</p>
+</header>
+<nav>
+  <a href="#basic">1. Основы</a>
+  <a href="#storage">2. Хранение</a>
+  <a href="#bf">3. Беллман–Форд</a>
+  <a href="#kruskal">4. Краскал + DSU</a>
+  <a href="#connect">5. Связность и Косарайю</a>
+  <a href="#trainer">6. Тренажёр «убрать ребро»</a>
+  <a href="#summary">7. Сводка</a>
+</nav>
+<main>
+
+<!-- ============ 1. ОСНОВЫ ============ -->
+<section id="basic">
+  <h2>1. Что такое граф: вершины, рёбра, дуги, веса</h2>
+  <p class="sub">Граф — это <code>G = (V, E)</code>: множество вершин и множество связей между ними. Ниже один и тот же «город» в двух вариантах.</p>
+  <div class="grid">
+    <div>
+      <h3>Неориентированный взвешенный граф</h3>
+      <svg class="graph" id="gBasicU"></svg>
+      <div class="note">Ребро <code>1–2 : 5</code> работает в обе стороны: из 1 можно в 2 и из 2 в 1. Поэтому в списках смежности оно появится <b>дважды</b> — в <code>adj[1]</code> и <code>adj[2]</code>.</div>
+    </div>
+    <div>
+      <h3>Ориентированный граф (орграф)</h3>
+      <svg class="graph" id="gBasicD"></svg>
+      <div class="note">Дуга <code>1 → 2</code> односторонняя: обратно можно попасть только если есть дуга <code>2 → 1</code>. У моего класса за это отвечает флаг <code>type</code>.</div>
+      <ul class="tight">
+        <li><b>Путь</b> — цепочка вершин, соединённых рёбрами; его <b>длина</b> = сумма весов.</li>
+        <li><b>Цикл</b> — путь, который вернулся в начальную вершину.</li>
+        <li><b>Остовное дерево</b> — все вершины + ровно <code>n−1</code> ребро, без циклов.</li>
+        <li><b>MST</b> — остов с минимальной суммой весов.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. ХРАНЕНИЕ ============ -->
+<section id="storage">
+  <h2>2. Один граф — три способа хранения (варианты 1 и 2)</h2>
+  <p class="sub">Нажми на номер вершины — подсветятся её данные во всех трёх представлениях. У меня на входе <b>матрица</b> (1c), а внутри <b>списки смежности</b> (2a).</p>
+  <div class="controls" id="storageBtns"></div>
+  <div class="grid">
+    <div class="panel">
+      <h3>Матрица смежности <span class="pill blue">входной файл, 1c</span></h3>
+      <table id="matrixTable"></table>
+      <p class="sub" style="margin-top:8px">0 означает «ребра нет». Проверка «есть ребро?» — <code>O(1)</code>, но память <code>O(n²)</code>.</p>
+    </div>
+    <div>
+      <div class="panel">
+        <h3>Списки смежности <span class="pill green">в классе, 2a</span></h3>
+        <div id="adjLists" class="mono"></div>
+        <p class="sub" style="margin-top:8px">Память <code>O(n+m)</code>, соседей вершины перебираем за <code>O(deg)</code>. Ребро неориентированного графа записано в оба списка.</p>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <h3>Список рёбер</h3>
+        <div id="edgeList" class="mono"></div>
+        <p class="sub" style="margin-top:8px">Просто тройки <code>(u, v, w)</code>. Так тоже умеет читать конструктор.</p>
+      </div>
+    </div>
+  </div>
+  <div class="note">Конструктор <code>Graph(file)</code> сам определяет формат: строка с <code>:</code> → списки смежности, ровно <code>n</code> чисел в строке → матрица, иначе → список рёбер.</div>
+</section>
+
+<!-- ============ 3. БЕЛЛМАН-ФОРД ============ -->
+<section id="bf">
+  <h2>3. Беллман–Форд по шагам (вариант 3b)</h2>
+  <p class="sub">Нажимай «Вперёд» — увидишь каждую релаксацию ребра. Синим подсвечивается ребро, которое только что улучшило расстояние.</p>
+  <div class="grid">
+    <div>
+      <svg class="graph" id="bfGraph"></svg>
+      <div class="legend">
+        <span><i style="background:#2563eb"></i> текущее ребро</span>
+        <span><i style="background:#94a3b8"></i> остальные рёбра</span>
+        <span>Старт — вершина 1. Есть отрицательный вес −2, но отрицательного цикла нет.</span>
+      </div>
+      <div class="controls">
+        <button id="bfPrev">← Назад</button>
+        <button id="bfNext" class="primary">Вперёд →</button>
+        <button id="bfPlay">Авто ▶</button>
+        <button id="bfReset">Сброс</button>
+        <label class="chk"><input type="checkbox" id="bfOnly"> только улучшения</label>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Массив расстояний <code>d</code> и предков <code>parent</code></h3>
+      <table id="bfTable"></table>
+      <p class="step-text" id="bfText"></p>
+      <div class="note">Релаксация: если <code>d[v] &gt; d[u] + w</code>, то <code>d[v] = d[u] + w</code> и <code>parent[v] = u</code>.</div>
+      <div class="note good" id="bfPath"></div>
+      <p class="sub">Проход повторяется <code>n−1</code> раз: простой путь имеет не более <code>n−1</code> ребра. Если улучшение случилось на <code>n</code>-й итерации — есть отрицательный цикл (в демо его нет).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. КРАСКАЛ ============ -->
+<section id="kruskal">
+  <h2>4. Краскал + DSU по шагам (вариант 4a)</h2>
+  <p class="sub">Рёбра отсортированы по весу. Зелёное — взято в MST, красное пунктиром — пропущено (концы уже в одной компоненте DSU).</p>
+  <div class="grid">
+    <div>
+      <svg class="graph" id="kGraph"></svg>
+      <div class="legend">
+        <span><i style="background:#16a34a"></i> взято</span>
+        <span><i style="background:#dc2626"></i> пропущено (цикл)</span>
+        <span><i style="background:#94a3b8"></i> ещё не рассматривалось</span>
+      </div>
+      <div class="controls">
+        <button id="kPrev">← Назад</button>
+        <button id="kNext" class="primary">Вперёд →</button>
+        <button id="kPlay">Авто ▶</button>
+        <button id="kReset">Сброс</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Состояние DSU</h3>
+      <table id="kTable"></table>
+      <p class="step-text" id="kText"></p>
+      <div class="note">Операции DSU: <code>find(x)</code> поднимает до корня со сжатием путей, <code>union(a,b)</code> объединяет компоненты. В коде: <code>iota(p...)</code> + лямбда <code>find</code>.</div>
+      <div class="note good" id="kResult"></div>
+      <p class="sub">Останавливаемся, когда набрали <code>n−1 = 5</code> рёбер. Сложность <code>O(m log m)</code> — почти всё время занимает сортировка.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. СВЯЗНОСТЬ ============ -->
+<section id="connect">
+  <h2>5. Слабая / сильная связность и Косарайю</h2>
+  <p class="sub">Кнопка «Далее» переключает четыре фазы алгоритма. Обрати внимание: слабая связность «забывает» стрелки, сильная — требует взаимной достижимости.</p>
+  <div class="grid">
+    <div>
+      <svg class="graph" id="cGraph"></svg>
+      <div class="controls">
+        <button id="cPrev">← Назад</button>
+        <button id="cNext" class="primary">Далее →</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 id="cTitle"></h3>
+      <p class="step-text" id="cText"></p>
+      <div id="cExtra"></div>
+      <div class="note">Слабая связность: компоненты <b>{1,2,3,4}</b> и <b>{5}</b> (если убрать стрелки).</div>
+      <div class="note good">Сильная связность (SCC): <b>{1,2}</b>, <b>{3,4}</b>, <b>{5}</b> — каждая вершина достижима из каждой по направлениям дуг.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. ТРЕНАЖЁР ============ -->
+<section id="trainer">
+  <h2>6. Тренажёр: «убери ребро, чтобы получить минимальный остов»</h2>
+  <p class="sub">Кликай по рёбрам, чтобы убрать или вернуть их. Правило: <b>в цикле нужно убрать ребро максимального веса</b> (свойство цикла).</p>
+  <div class="tabs">
+    <button id="trL1" class="primary">Уровень 1: один цикл</button>
+    <button id="trL2">Уровень 2: два цикла</button>
+    <button id="trReset">Сброс</button>
+    <button id="trAnswer">Показать ответ</button>
+  </div>
+  <div class="grid">
+    <div>
+      <svg class="graph" id="trGraph"></svg>
+      <p class="sub">Серый пунктир = убранное ребро. Клик по нему возвращает его обратно.</p>
+    </div>
+    <div class="panel">
+      <h3>Что происходит</h3>
+      <p class="step-text" id="trText"></p>
+      <div class="feedback" id="trFeedback"></div>
+      <div class="note warn">Если на рисунке уже дерево — оно само единственный MST, убирать из него нельзя: получится лес. Уточни у преподавателя, есть ли цикл.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. СВОДКА ============ -->
+<section id="summary">
+  <h2>7. Короткая сводка для защиты</h2>
+  <div class="grid">
+    <div>
+      <h3>Мой вариант 1c / 2a / 3b / 4a</h3>
+      <table>
+        <tr><th>Пункт</th><th>Что</th><th>Сложность</th></tr>
+        <tr><td>1c — вход</td><td>матрица смежности → сразу конвертируется</td><td>память O(n²) во файле</td></tr>
+        <tr><td>2a — хранение</td><td>списки смежности <code>vector&lt;vector&lt;Edge&gt;&gt;</code></td><td>O(n+m)</td></tr>
+        <tr><td>3b — расстояния</td><td>Беллман–Форд, релаксация по всем рёбрам</td><td>O(n·m)</td></tr>
+        <tr><td>4a — остов</td><td>Краскал: sort + DSU</td><td>O(m log m)</td></tr>
+      </table>
+      <h3>Связность</h3>
+      <ul class="tight">
+        <li><b>Слабая</b> — забыли направления дуг, граф связен.</li>
+        <li><b>Сильная</b> — из любой вершины в любую по дугам.</li>
+        <li><b>Компонента</b> — максимальное множество взаимно достижимых вершин.</li>
+        <li><b>Косарайю</b>: DFS → порядок выхода → транспонированный граф → DFS в обратном порядке.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Почему именно эти алгоритмы</h3>
+      <ul class="tight">
+        <li>Дейкстра быстрее, но <b>не работает с отрицательными весами</b> — поэтому Беллман–Форд.</li>
+        <li>После <code>k</code> проходов BF верны пути длиной ≤ k; поэтому <code>n−1</code> проходов.</li>
+        <li>Краскал жадный: <b>свойство разреза</b> и <b>свойство цикла</b> гарантируют минимальность.</li>
+        <li>DSU проверяет «образует ли ребро цикл» почти за O(1).</li>
+        <li><code>stable_sort</code> нужен для детерминированного порядка рёбер равного веса (отчёт сверяют побайтово).</li>
+      </ul>
+      <div class="note">Нумерация: снаружи (файл, CLI, отчёт) — с 1, внутри класса — с 0. <code>get_weight</code>, <code>add_edge</code>, <code>remove_*</code>, <code>shortest_path</code> — 0-based; <code>add_edge_by_number</code> и <code>list_of_edges(v)</code> — 1-based.</div>
+      <div class="note good">Файлы: <code>graph.cpp/.h</code> — класс, <code>Tgraph.cpp</code> — отчёт «на 4», <code>Tgraph_base.cpp</code> — CLI, <code>demo.txt</code> — прогон всех команд, <code>defence.md</code> — ответы на вопросы.</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function nodeAt(nodes, id) { return nodes.find(n => n.id === id); }
+function ekey(e) { return [e.u, e.v].sort((a,b) => a-b).join('-'); }
+
+function drawGraph(svg, nodes, edges, opt) {
+  opt = opt || {};
+  svg.innerHTML = '';
+  svg.setAttribute('viewBox', '0 0 520 340');
+  const R = 20;
+  edges.forEach((e, i) => {
+    const a = nodeAt(nodes, e.u), b = nodeAt(nodes, e.v);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    const ux = dx/len, uy = dy/len, nx = -uy, ny = ux;
+    const x1 = a.x + ux*R, y1 = a.y + uy*R;
+    const x2 = b.x - ux*(R+2), y2 = b.y - uy*(R+2);
+    let stroke = '#94a3b8', width = 2.5, dash = '';
+    if (i === opt.activeEdgeIndex) { stroke = '#2563eb'; width = 4; }
+    if (opt.taken && opt.taken.has(ekey(e))) { stroke = '#16a34a'; width = 4; }
+    if (opt.skipped && opt.skipped.has(ekey(e))) { stroke = '#dc2626'; width = 3; dash = '6 4'; }
+    if (opt.removed && opt.removed.has(ekey(e))) { stroke = '#cbd5e1'; width = 2; dash = '5 5'; }
+    svgEl('line', {x1, y1, x2, y2, stroke, 'stroke-width': width,
+      'stroke-dasharray': dash, 'stroke-linecap': 'round'}, svg);
+    if (opt.directed) {
+      const tx = b.x - ux*R, ty = b.y - uy*R;
+      const p = `${tx},${ty} ${tx-ux*11+nx*5.5},${ty-uy*11+ny*5.5} ${tx-ux*11-nx*5.5},${ty-uy*11-ny*5.5}`;
+      svgEl('polygon', {points: p, fill: stroke}, svg);
+    }
+    const lx = (a.x+b.x)/2 + nx*14, ly = (a.y+b.y)/2 + ny*14;
+    const t = svgEl('text', {x: lx, y: ly, 'text-anchor': 'middle',
+      'dominant-baseline': 'middle', 'font-size': 13, 'font-weight': 700,
+      fill: '#0f172a', 'paint-order': 'stroke', stroke: '#fff', 'stroke-width': 4}, svg);
+    t.textContent = e.w;
+    if (opt.onEdgeClick) {
+      const hit = svgEl('line', {x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+        stroke: 'transparent', 'stroke-width': 18, style: 'cursor:pointer'}, svg);
+      hit.addEventListener('click', () => opt.onEdgeClick(e, ekey(e)));
+      const title = svgEl('title', {}, hit);
+      title.textContent = `Ребро ${e.u}–${e.v}, вес ${e.w} — клик`;
+    }
+  });
+  nodes.forEach(n => {
+    const fill = (opt.nodeColors && opt.nodeColors[n.id]) || '#ffffff';
+    svgEl('circle', {cx: n.x, cy: n.y, r: R, fill, stroke: '#1e293b', 'stroke-width': 2}, svg);
+    const t = svgEl('text', {x: n.x, y: n.y, 'text-anchor': 'middle',
+      'dominant-baseline': 'central', 'font-size': 15, 'font-weight': 700, fill: '#0f172a'}, svg);
+    t.textContent = n.id;
+    if (opt.badges && opt.badges[n.id]) {
+      svgEl('circle', {cx: n.x+16, cy: n.y-16, r: 10, fill: '#f59e0b', stroke: '#fff', 'stroke-width': 2}, svg);
+      const bt = svgEl('text', {x: n.x+16, y: n.y-16, 'text-anchor': 'middle',
+        'dominant-baseline': 'central', 'font-size': 11, 'font-weight': 700, fill: '#fff'}, svg);
+      bt.textContent = opt.badges[n.id];
+    }
+  });
+}
+
+/* ---------- 1. Основы ---------- */
+const basicNodes = [
+  {id:1, x:110, y:90}, {id:2, x:390, y:90}, {id:3, x:390, y:260}, {id:4, x:110, y:260}
+];
+const basicEdges = [{u:1,v:2,w:5}, {u:2,v:3,w:3}, {u:1,v:4,w:2}];
+drawGraph(document.getElementById('gBasicU'), basicNodes, basicEdges, {});
+drawGraph(document.getElementById('gBasicD'), basicNodes,
+  [{u:1,v:2,w:5}, {u:2,v:3,w:3}, {u:4,v:1,w:2}], {directed: true});
+
+/* ---------- 2. Хранение ---------- */
+const storeNodes = basicNodes, storeEdges = basicEdges;
+let storeSel = 0;
+function renderStorage() {
+  const btns = document.getElementById('storageBtns');
+  btns.innerHTML = '';
+  [0,1,2,3,'все'].forEach(v => {
+    const b = document.createElement('button');
+    b.textContent = v === 'все' ? 'все' : 'вершина ' + v;
+    if (storeSel === v) b.className = 'primary';
+    b.onclick = () => { storeSel = v; renderStorage(); };
+    btns.appendChild(b);
+  });
+  const tbl = document.getElementById('matrixTable');
+  tbl.innerHTML = '<tr><th></th>' + [1,2,3,4].map(i => '<th>'+i+'</th>').join('') + '</tr>';
+  for (let i = 1; i <= 4; i++) {
+    let row = '<tr><th>'+i+'</th>';
+    for (let j = 1; j <= 4; j++) {
+      const e = storeEdges.find(e => (e.u===i&&e.v===j)||(e.u===j&&e.v===i));
+      const cls = (storeSel === i || storeSel === j || storeSel === 'все') ? ' class="hl"' : '';
+      row += `<td${cls}>${e ? e.w : 0}</td>`;
+    }
+    tbl.innerHTML += row + '</tr>';
+  }
+  document.getElementById('adjLists').innerHTML = [1,2,3,4].map(v => {
+    const inc = storeEdges.filter(e => e.u===v || e.v===v)
+      .map(e => (e.u===v ? e.v : e.u) + ':' + e.w).join('  ');
+    const cls = (storeSel === v || storeSel === 'все') ? ' style="background:#fef3c7"' : '';
+    return `<div${cls}>adj[${v - 1}]:  ${inc || '(пусто)'}</div>`;
+  }).join('');
+  document.getElementById('edgeList').innerHTML = storeEdges
+    .map(e => `(${e.u}, ${e.v}, ${e.w})`).join('<br>');
+}
+renderStorage();
+
+/* ---------- 3. Беллман–Форд ---------- */
+const bfNodes = [
+  {id:1, x:70, y:220}, {id:2, x:190, y:70}, {id:3, x:205, y:290},
+  {id:4, x:350, y:150}, {id:5, x:470, y:245}
+];
+const bfEdges = [
+  {u:1,v:2,w:4}, {u:1,v:3,w:5}, {u:2,v:3,w:-2},
+  {u:2,v:4,w:6}, {u:3,v:4,w:3}, {u:4,v:5,w:2}
+];
+function buildBFSteps() {
+  const INF = 1e9, n = 5;
+  const d = Array(n).fill(INF), parent = Array(n).fill(null);
+  d[0] = 0;
+  const steps = [{idx:-1, d:d.slice(), parent:parent.slice(),
+    text:'Старт: d[1] = 0, остальные = ∞. Будем делать n−1 = 4 прохода по всем рёбрам.'}];
+  for (let pass = 1; pass <= n-1; pass++) {
+    let changed = false;
+    bfEdges.forEach((e, i) => {
+      const u = e.u-1, v = e.v-1, before = d[v];
+      let improved = false;
+      if (d[u] !== INF && d[v] > d[u] + e.w) {
+        d[v] = d[u] + e.w; parent[v] = u; improved = true; changed = true;
+      }
+      steps.push({idx:i, pass, improved, before, after:d[v], u, v,
+        d:d.slice(), parent:parent.slice(),
+        text:`Проход ${pass}, ребро ${e.u}→${e.v} (${e.w}): ` +
+          (improved ? `d[${e.v}] ${before===INF?'∞':before} → ${d[v]} через ${e.u}, parent[${e.v}]=${e.u}.`
+                    : `d[${e.v}] = ${d[v]===INF?'∞':d[v]}, улучшения нет.`)});
+    });
+    steps.push({idx:-1, pass, d:d.slice(), parent:parent.slice(),
+      text:`Конец прохода ${pass}. ${changed ? 'Были улучшения — идём дальше.' : 'Ничего не улучшилось — выходим раньше времени.'}`});
+    if (!changed) break;
+  }
+  return steps;
+}
+const bfAll = buildBFSteps();
+let bfIdx = 0, bfTimer = null;
+function bfView() {
+  return document.getElementById('bfOnly').checked
+    ? bfAll.filter(s => s.idx === -1 || s.improved)
+    : bfAll;
+}
+function bfRender() {
+  const s = bfView()[bfIdx];
+  drawGraph(document.getElementById('bfGraph'), bfNodes, bfEdges,
+    {directed:true, activeEdgeIndex:s.idx});
+  let tbl = '<tr><th>вершина</th>' + [1,2,3,4,5].map(i=>`<th>${i}</th>`).join('') + '</tr>';
+  tbl += '<tr><th>d</th>' + s.d.map(x=>`<td${x===s.d[Math.max(0,s.u)] && s.idx>=0 ? ' class="best"' : ''}>${x===1e9?'∞':x}</td>`).join('') + '</tr>';
+  tbl += '<tr><th>parent</th>' + s.parent.map(x=>`<td>${x===null?'—':x+1}</td>`).join('') + '</tr>';
+  document.getElementById('bfTable').innerHTML = tbl;
+  document.getElementById('bfText').textContent = s.text;
+  let path = [], cur = 4;
+  if (s.d[4] !== 1e9) {
+    while (cur !== null) { path.push(cur+1); cur = s.parent[cur]; }
+    path.reverse();
+  }
+  document.getElementById('bfPath').innerHTML = s.d[4] === 1e9
+    ? 'Путь до вершины 5 ещё не найден (d[5] = ∞).'
+    : `Восстановление пути по parent: <code>${path.join(' → ')}</code>, длина <code>${s.d[4]}</code>.`;
+}
+function bfStop() { if (bfTimer) { clearInterval(bfTimer); bfTimer = null; document.getElementById('bfPlay').textContent='Авто ▶'; } }
+function bfGo(delta) {
+  bfStop(); const v = bfView();
+  bfIdx = (bfIdx + delta + v.length) % v.length; bfRender();
+}
+document.getElementById('bfPrev').onclick = () => bfGo(-1);
+document.getElementById('bfNext').onclick = () => bfGo(1);
+document.getElementById('bfReset').onclick = () => { bfStop(); bfIdx=0; bfRender(); };
+document.getElementById('bfOnly').onchange = () => { bfStop(); bfIdx=0; bfRender(); };
+document.getElementById('bfPlay').onclick = () => {
+  if (bfTimer) { bfStop(); return; }
+  document.getElementById('bfPlay').textContent = 'Пауза ❚❚';
+  bfTimer = setInterval(() => { const v=bfView(); bfIdx=(bfIdx+1)%v.length; bfRender(); }, 850);
+};
+bfRender();
+
+/* ---------- 4. Краскал ---------- */
+const kNodes = [
+  {id:1,x:260,y:40}, {id:2,x:420,y:120}, {id:3,x:420,y:255},
+  {id:4,x:260,y:325}, {id:5,x:100,y:255}, {id:6,x:100,y:120}
+];
+const kEdges = [
+  {u:1,v:2,w:4}, {u:1,v:6,w:5}, {u:2,v:6,w:2}, {u:2,v:3,w:6},
+  {u:3,v:6,w:3}, {u:3,v:4,w:7}, {u:4,v:5,w:1}, {u:5,v:6,w:8}, {u:3,v:5,w:9}
+].sort((a,b) => a.w-b.w);
+function buildKSteps() {
+  const p = [0,1,2,3,4,5];
+  function find(x) { while (p[x] !== x) { p[x] = p[p[x]]; x = p[x]; } return x; }
+  const taken = [], skipped = [], steps = [];
+  steps.push({e:null, taken:[], skipped:[], roots:p.map(find),
+    text:'Сортируем рёбра по весу. Изначально каждая вершина — отдельная компонента DSU.'});
+  for (const e of kEdges) {
+    const a = find(e.u-1), b = find(e.v-1);
+    if (a !== b) {
+      p[a] = b; taken.push(e);
+      steps.push({e, ok:true, taken:taken.slice(), skipped:skipped.slice(), roots:p.map(find),
+        text:`Ребро ${e.u}–${e.v} (${e.w}): концы в разных компонентах → берём, union(${a+1},${b+1}).`});
+    } else {
+      skipped.push(e);
+      steps.push({e, ok:false, taken:taken.slice(), skipped:skipped.slice(), roots:p.map(find),
+        text:`Ребро ${e.u}–${e.v} (${e.w}): концы уже в одной компоненте → пропускаем, иначе будет цикл.`});
+    }
+    if (taken.length === 5) break;
+  }
+  steps.push({e:null, done:true, taken:taken.slice(), skipped:skipped.slice(), roots:p.map(find),
+    text:'Набрали n−1 = 5 рёбер — MST готово.'});
+  return steps;
+}
+const kSteps = buildKSteps();
+let kIdx = 0, kTimer = null;
+function kRender() {
+  const s = kSteps[kIdx];
+  const colors = {};
+  const palette = ['#fef3c7','#dcfce7','#dbeafe','#fae8ff','#ffedd5','#ccfbf1'];
+  s.roots.forEach((r,i) => { colors[i+1] = palette[r % palette.length]; });
+  const activeIdx = s.e ? kEdges.indexOf(s.e) : -1;
+  drawGraph(document.getElementById('kGraph'), kNodes, kEdges,
+    {nodeColors: colors, activeEdgeIndex: activeIdx,
+     taken: new Set(s.taken.map(ekey)), skipped: new Set(s.skipped.map(ekey))});
+  let merged = {};
+  s.roots.forEach((r,i) => { (merged[r] = merged[r] || []).push(i+1); });
+  document.getElementById('kTable').innerHTML =
+    '<tr><th>компонента DSU</th><th>вершины</th></tr>' +
+    Object.values(merged).map(g => `<tr><td>корень ${s.roots[g[0]-1]+1}</td><td>{${g.join(', ')}}</td></tr>`).join('');
+  document.getElementById('kText').textContent = s.text;
+  const total = s.taken.reduce((a,e) => a+e.w, 0);
+  document.getElementById('kResult').innerHTML =
+    `Взято рёбер: <b>${s.taken.length}</b> / 5. Вес: <b>${total}</b>. ` +
+    `Рёбра: <code>${s.taken.map(e=>`${e.u}-${e.v}:${e.w}`).join(', ') || '—'}</code>`;
+}
+function kStop() { if (kTimer) { clearInterval(kTimer); kTimer=null; document.getElementById('kPlay').textContent='Авто ▶'; } }
+function kGo(d) { kStop(); kIdx=(kIdx+d+kSteps.length)%kSteps.length; kRender(); }
+document.getElementById('kPrev').onclick = () => kGo(-1);
+document.getElementById('kNext').onclick = () => kGo(1);
+document.getElementById('kReset').onclick = () => { kStop(); kIdx=0; kRender(); };
+document.getElementById('kPlay').onclick = () => {
+  if (kTimer) { kStop(); return; }
+  document.getElementById('kPlay').textContent='Пауза ❚❚';
+  kTimer = setInterval(() => { kIdx=(kIdx+1)%kSteps.length; kRender(); }, 950);
+};
+kRender();
+
+/* ---------- 5. Косарайю ---------- */
+const cNodes = [
+  {id:1,x:80,y:130}, {id:2,x:200,y:130}, {id:3,x:320,y:130},
+  {id:4,x:440,y:130}, {id:5,x:260,y:270}
+];
+const cEdges = [{u:1,v:2,w:1},{u:2,v:1,w:1},{u:2,v:3,w:1},{u:3,v:4,w:1},{u:4,v:3,w:1}];
+const gtEdges = cEdges.map(e => ({u:e.v, v:e.u, w:e.w}));
+function dfsOrder(nodes, edges) {
+  const adj = {}; nodes.forEach(n => adj[n.id]=[]);
+  edges.forEach(e => adj[e.u].push(e.v));
+  const seen = new Set(), out = [];
+  function dfs(v) { seen.add(v); adj[v].forEach(to => { if (!seen.has(to)) dfs(to); }); out.push(v); }
+  nodes.forEach(n => { if (!seen.has(n.id)) dfs(n.id); });
+  return out;
+}
+const exitOrder = dfsOrder(cNodes, cEdges);
+const revOrder = exitOrder.slice().reverse();
+function sccs() {
+  const adj = {}; cNodes.forEach(n => adj[n.id]=[]);
+  gtEdges.forEach(e => adj[e.u].push(e.v));
+  const seen = new Set(), comps = [];
+  function dfs(v, comp) { seen.add(v); comp.push(v); adj[v].forEach(to => { if (!seen.has(to)) dfs(to, comp); }); }
+  revOrder.forEach(v => { if (!seen.has(v)) { const comp=[]; dfs(v, comp); comps.push(comp.sort((a,b)=>a-b)); } });
+  return comps;
+}
+const comps = sccs();
+const cPhases = [
+  {title:'Фаза 1. Первый DFS — порядок выхода',
+   text:'Обходим исходный граф и запоминаем вершины в порядке выхода из DFS (когда обработаны все потомки). Жёлтые бейджи — этот порядок.',
+   edges:cEdges, directed:true, badges:null, extra:'Порядок выхода: <b>'+exitOrder.join(', ')+'</b>'},
+  {title:'Фаза 2. Берём обратный порядок',
+   text:'Теперь обойдём вершины в обратном порядке выхода. Именно в этом порядке запускается второй DFS.',
+   edges:cEdges, directed:true,
+   badges:Object.fromEntries(revOrder.map((v,i)=>[v,i+1])),
+   extra:'Обратный порядок: <b>'+revOrder.join(', ')+'</b>'},
+  {title:'Фаза 3. Транспонируем граф',
+   text:'Разворачиваем все дуги: u→v становится v→u. Второй DFS пойдёт по этому графу, но в порядке из фазы 2.',
+   edges:gtEdges, directed:true,
+   badges:Object.fromEntries(revOrder.map((v,i)=>[v,i+1])),
+   extra:'Например, было 2→3, стало 3→2.'},
+  {title:'Фаза 4. Второй DFS → компоненты SCC',
+   text:'Каждое дерево второго DFS — одна компонента сильной связности. Цвет заливки показывает, к какой компоненте вершина относится.',
+   edges:gtEdges, directed:true, badges:null, nodeColors:(()=>{
+     const palette=['#fef3c7','#dcfce7','#dbeafe','#fae8ff','#ffedd5'], m={};
+     comps.forEach((c,i)=>c.forEach(v=>m[v]=palette[i%palette.length])); return m; })(),
+   extra:'SCC: <b>'+comps.map(c=>'{'+c.join(', ')+'}').join(', ')+'</b>'}
+];
+let cIdx = 0;
+function cRender() {
+  const p = cPhases[cIdx];
+  drawGraph(document.getElementById('cGraph'), cNodes, p.edges,
+    {directed:p.directed, badges:p.badges, nodeColors:p.nodeColors});
+  document.getElementById('cTitle').textContent = p.title;
+  document.getElementById('cText').textContent = p.text;
+  document.getElementById('cExtra').innerHTML = '<div class="note">'+p.extra+'</div>';
+}
+document.getElementById('cPrev').onclick = () => { cIdx=(cIdx-1+cPhases.length)%cPhases.length; cRender(); };
+document.getElementById('cNext').onclick = () => { cIdx=(cIdx+1)%cPhases.length; cRender(); };
+cRender();
+
+/* ---------- 6. Тренажёр ---------- */
+const trNodes = [
+  {id:1,x:110,y:80}, {id:2,x:400,y:80}, {id:3,x:400,y:265}, {id:4,x:110,y:265}
+];
+const trLevels = {
+  1: {edges:[{u:1,v:2,w:3},{u:2,v:3,w:4},{u:3,v:4,w:2},{u:4,v:1,w:6}],
+      answer:['1-4'], text:'Один цикл: 1–2–3–4–1 с весами 3, 4, 2, 6. Найди самое тяжёлое ребро цикла.'},
+  2: {edges:[{u:1,v:2,w:3},{u:2,v:3,w:4},{u:3,v:4,w:2},{u:4,v:1,w:5},{u:1,v:3,w:1}],
+      answer:['2-3','1-4'], text:'Два цикла: 1–2–3–1 (3, 4, 1) и 1–3–4–1 (1, 2, 5). Из каждого цикла убери по одному самому тяжёлому ребру.'}
+};
+let trLevel = 1, trRemoved = new Set();
+function trRender() {
+  const L = trLevels[trLevel];
+  drawGraph(document.getElementById('trGraph'), trNodes, L.edges,
+    {removed:trRemoved, onEdgeClick:(e,k)=>{
+      if (trRemoved.has(k)) trRemoved.delete(k); else trRemoved.add(k); trRender();
+    }});
+  document.getElementById('trText').textContent = L.text;
+  const ans = new Set(L.answer);
+  let msg = '';
+  if (trRemoved.size === 0) msg = 'Кликай по рёбрам, которые нужно убрать.';
+  else if ([...trRemoved].every(k=>ans.has(k)) && trRemoved.size === ans.size) {
+    msg = '✅ Верно! Осталось ' + (trNodes.length-1) + ' ребра — это минимальное остовное дерево.';
+  } else {
+    const wrong = [...trRemoved].filter(k=>!ans.has(k));
+    msg = wrong.length ? '❌ Ребро ' + wrong.join(', ') + ' не самое тяжёлое в своём цикле — попробуй другое.'
+                       : 'Пока убрано ' + trRemoved.size + ' из ' + ans.size + ' нужных рёбер.';
+  }
+  const fb = document.getElementById('trFeedback');
+  fb.textContent = msg;
+  fb.style.color = msg.startsWith('✅') ? '#16a34a' : msg.startsWith('❌') ? '#dc2626' : '#64748b';
+}
+function trSetLevel(n) {
+  trLevel = n; trRemoved = new Set();
+  document.getElementById('trL1').className = n===1 ? 'primary' : '';
+  document.getElementById('trL2').className = n===2 ? 'primary' : '';
+  trRender();
+}
+document.getElementById('trL1').onclick = () => trSetLevel(1);
+document.getElementById('trL2').onclick = () => trSetLevel(2);
+document.getElementById('trReset').onclick = () => { trRemoved=new Set(); trRender(); };
+document.getElementById('trAnswer').onclick = () => { trRemoved=new Set(trLevels[trLevel].answer); trRender(); };
+trRender();
+</script>
+</body>
+</html>
