@@ -11,10 +11,10 @@
 
 namespace {
 
-// «Бесконечность» для расстояний.
+// инф для расстояний
 const long long INF = std::numeric_limits<long long>::max() / 4;
 
-// Разбить строку на слова по пробелам.
+// бьём строку на слова по пробелам
 std::vector<std::string> split(const std::string& line) {
     std::vector<std::string> words;
     std::istringstream in(line);
@@ -23,7 +23,7 @@ std::vector<std::string> split(const std::string& line) {
     return words;
 }
 
-// Проверить, что все слова — целые числа (так узнаём строку матрицы).
+// проверка на целые числа
 bool are_numbers(const std::vector<std::string>& words) {
     for (const std::string& word : words) {
         size_t i = (!word.empty() && word[0] == '-') ? 1 : 0;
@@ -40,7 +40,7 @@ bool is_matrix_line(const std::string& line, int n) {
     return static_cast<int>(words.size()) == n && are_numbers(words);
 }
 
-// Система непересекающихся множеств для алгоритма Краскала.
+// cистема непересекающихся множеств для алгоритма Краскала
 class DisjointSet {
 public:
     explicit DisjointSet(int n) : parent(n) {
@@ -82,7 +82,7 @@ Graph::Graph(const char* filename, bool directed) : vertex_count(0), type(direct
         return;
     }
 
-    // Первая строка: "n U" / "n D" в новом формате или просто "n".
+    // первая строка: "n U" / "n D" или просто "n".
     std::string first_line;
     std::getline(in, first_line);
     std::vector<std::string> header = split(first_line);
@@ -345,7 +345,7 @@ void Graph::bellman_ford_distances(int start, std::vector<long long>& d,
     d[start] = 0;
 
     // n-1 проход по всем рёбрам: после каждого прохода длина пути
-    // из не более k рёбер известна точно.
+    // из не более k рёбер известна точно
     for (int iter = 0; iter < n - 1; ++iter) {
         bool changed = false;
         for (int u = 0; u < n; ++u) {
