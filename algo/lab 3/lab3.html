@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторная №3 — односвязный список: визуальная шпаргалка</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #172033;
+    --muted: #64708a;
+    --line: #dce2ee;
+    --blue: #2563eb;
+    --indigo: #4f46e5;
+    --green: #15803d;
+    --amber: #b45309;
+    --shadow: 0 10px 30px rgba(23, 32, 51, .07);
+    --radius: 18px;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.55; font-size: 16px; }
+  a { color: var(--blue); }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+  header { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 62%, #312e81 100%); color: #fff; padding: 42px 0 36px; margin-bottom: 26px; }
+  header .eyebrow { margin: 0 0 10px; text-transform: uppercase; letter-spacing: .09em; font-size: .75rem; font-weight: 700; color: #bfdbfe; }
+  header h1 { margin: 0 0 12px; font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.12; }
+  header h1 span { color: #93c5fd; }
+  header .lead { margin: 0; max-width: 780px; color: #dbeafe; font-size: 1rem; }
+  header a { color: #bfdbfe; }
+  header code { background: rgba(255, 255, 255, .18); color: #fff; }
+  main.wrap { padding-bottom: 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; margin-bottom: 18px; }
+  h2 { font-size: 1.25rem; margin: 0 0 12px; line-height: 1.25; }
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .section-head h2 { margin: 0; }
+  .badge { font-size: .78rem; font-weight: 700; color: #3730a3; background: #eef2ff; border: 1px solid #c7d2fe; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .hint { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
+  .grid { display: grid; gap: 18px; }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .small-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #f8fafc; }
+  .small-card h3 { margin: 0 0 6px; font-size: 1rem; }
+  .small-card p { margin: 0 0 8px; font-size: .92rem; }
+  .small-card p:last-child { margin-bottom: 0; }
+  .small-card.accent-green { border-color: #bbf7d0; background: #f0fdf4; }
+  .small-card.accent-red { border-color: #fecaca; background: #fef2f2; }
+  .small-card.accent-blue { border-color: #bfdbfe; background: #eff6ff; }
+  .small-card.accent-amber { border-color: #fde68a; background: #fffbeb; }
+
+  /* Схема списка */
+  .viz { background: linear-gradient(180deg, #f8fafc, #f1f5f9); border: 1px solid var(--line); border-radius: 14px; padding: 26px 18px 18px; overflow-x: auto; }
+  .chain-row { display: flex; align-items: center; gap: 10px; width: max-content; min-width: 100%; min-height: 58px; padding: 0 4px 26px; }
+  .head-label { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--indigo); font-size: .95rem; white-space: nowrap; }
+  .head-label span { font-size: 1.35rem; line-height: 1; }
+  #chain { display: flex; align-items: center; gap: 10px; }
+  .arrow { color: #94a3b8; font-weight: 800; font-size: 1.35rem; flex: 0 0 auto; user-select: none; }
+  .null { font-family: var(--mono); font-size: .8rem; font-weight: 700; color: var(--muted); border: 1.5px dashed #94a3b8; border-radius: 8px; padding: 6px 10px; background: #fff; flex: 0 0 auto; }
+  .node { position: relative; display: flex; align-items: stretch; flex: 0 0 auto; border: 2px solid #64748b; border-radius: 10px; background: #fff; transition: background .2s, border-color .2s, box-shadow .2s; }
+  .node .data { min-width: 44px; padding: 7px 11px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; font-variant-numeric: tabular-nums; }
+  .node .nxt { padding: 7px 8px; display: flex; align-items: center; border-left: 1.5px solid #cbd5e1; font-size: .68rem; color: var(--muted); letter-spacing: .02em; }
+  .node .p-tag { position: absolute; bottom: -25px; left: 50%; transform: translateX(-50%); background: var(--blue); color: #fff; font-weight: 800; font-size: .7rem; padding: 1px 7px; border-radius: 999px; box-shadow: 0 2px 5px rgba(37, 99, 235, .3); }
+  .node.visited { background: #eef2ff; border-color: #a5b4fc; }
+  .node.current { background: #eff6ff; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, .16); }
+  .node.match { background: #dcfce7; border-color: var(--green); box-shadow: 0 0 0 3px rgba(22, 163, 74, .15); }
+  .node.fresh { background: #fef3c7; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, .18); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: .78rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; border: 2px solid #64748b; background: #fff; display: inline-block; }
+  .swatch.current { border-color: var(--blue); background: #eff6ff; }
+  .swatch.match { border-color: var(--green); background: #dcfce7; }
+  .swatch.fresh { border-color: var(--amber); background: #fef3c7; }
+  .swatch.visited { border-color: #a5b4fc; background: #eef2ff; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+  .controls label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .9rem; color: var(--muted); }
+  input[type="number"] { width: 86px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: inherit; font-weight: 700; color: var(--text); background: #fff; }
+  input[type="number"]:focus-visible, button:focus-visible { outline: 3px solid rgba(37, 99, 235, .35); outline-offset: 2px; }
+  button { border: 1.5px solid var(--line); background: #fff; color: var(--text); font: inherit; font-size: .9rem; font-weight: 700; padding: 8px 12px; border-radius: 10px; cursor: pointer; transition: transform .12s, background .15s, border-color .15s, opacity .15s; }
+  button:hover { background: #f1f5f9; border-color: #cbd5e1; }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  button.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+  button.primary:hover { background: #4338ca; border-color: #4338ca; }
+  button.danger { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+  button.danger:hover { background: #fee2e2; border-color: #fca5a5; }
+  button.ghost { background: transparent; }
+
+  .status-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .note { flex: 1 1 360px; min-height: 48px; margin: 0; padding: 10px 12px; background: #f8fafc; border-left: 4px solid var(--indigo); border-radius: 8px; font-size: .94rem; color: #1e293b; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { font-size: .78rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; white-space: nowrap; }
+  .chip.complexity { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+
+  details.codebox { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcff; overflow: hidden; }
+  details.codebox summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; font-weight: 700; font-size: .9rem; color: var(--muted); }
+  details.codebox summary::-webkit-details-marker { display: none; }
+  details.codebox summary::after { content: "раскрыть"; font-size: .78rem; color: var(--blue); font-weight: 700; }
+  details.codebox[open] summary::after { content: "свернуть"; }
+  pre { margin: 0; padding: 14px; background: #0f172a; color: #e2e8f0; font: 13px/1.5 var(--mono); overflow: auto; }
+  code { font-family: var(--mono); font-size: .88em; background: #eef2ff; padding: 1px 5px; border-radius: 5px; }
+  pre code { background: none; padding: 0; }
+
+  .mini-diagram { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; font-family: var(--mono); font-size: .82rem; }
+  .mini-node { display: flex; border: 1.5px solid #64748b; border-radius: 8px; overflow: hidden; background: #fff; }
+  .mini-node b { padding: 5px 9px; background: #eef2ff; color: #3730a3; }
+  .mini-node span { padding: 5px 8px; border-left: 1px solid #cbd5e1; color: var(--muted); }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .compare .small-card { padding: 12px; }
+  .compare h3 { font-size: .92rem; }
+  .compare code { font-size: .82em; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: #f8fafc; }
+  tbody tr:last-child td { border-bottom: none; }
+  .notes { margin: 0; padding-left: 1.15rem; }
+  .notes li { margin-bottom: 8px; }
+  .notes li:last-child { margin-bottom: 0; }
+  kbd { font-family: var(--mono); font-size: .82em; background: #f1f5f9; border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; }
+  footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 10px 0 30px; }
+  @media (max-width: 650px) {
+    .card { padding: 16px; }
+    .compare { grid-template-columns: 1fr; }
+    .viz { padding: 20px 12px 14px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="eyebrow">Алгоритмы и обработка данных · Лабораторная №3 · Вариант 3</p>
+    <h1>Односвязный список <span>визуально</span></h1>
+    <p class="lead">Каждая операция раскладывается на шаги: видно, куда идёт указатель <code>p</code>, где вставляется копия и почему дублирование не зацикливается. Подробная теория и вопросы к защите — в <a href="readme.md">readme.md</a>.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" aria-labelledby="live-title">
+    <div class="section-head">
+      <h2 id="live-title">1. Живой список</h2>
+      <span class="badge">head → … → NULL</span>
+    </div>
+    <p class="hint">Демо-список: <b>4 → 7 → 1 → 12 → 9</b>. Выберите операцию — шаги алгоритма подсветятся, а внизу появится пояснение и псевдокод.</p>
+
+    <div class="viz">
+      <div class="chain-row">
+        <div class="head-label">head <span>→</span></div>
+        <div id="chain" aria-live="off"></div>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="swatch visited"></i>пройдено</span>
+        <span><i class="swatch current"></i>текущий p</span>
+        <span><i class="swatch match"></i>совпало</span>
+        <span><i class="swatch fresh"></i>новое звено / копия</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label for="value">Значение <input id="value" type="number" value="7" step="1" inputmode="numeric"></label>
+      <button class="primary" data-op="find">Найти</button>
+      <button data-op="insert">Вставить в конец</button>
+      <button data-op="deleteEnd">Удалить с конца</button>
+      <button data-op="duplicate">Дублировать</button>
+      <button data-op="clear" class="danger">Удалить список</button>
+      <button id="resetBtn" class="ghost">Сброс</button>
+    </div>
+
+    <div class="status-row">
+      <p id="note" class="note" aria-live="polite"></p>
+      <div class="stats">
+        <span id="count" class="chip"></span>
+        <span id="complexity" class="chip complexity"></span>
+      </div>
+    </div>
+
+    <details class="codebox">
+      <summary>Псевдокод операции</summary>
+      <pre><code id="code"></code></pre>
+    </details>
+  </section>
+
+  <div class="grid two">
+    <section class="card">
+      <h2>Звено — это значение + адрес следующего</h2>
+      <div class="mini-diagram" aria-hidden="true">
+        <span class="mini-node"><b>4</b><span>next</span></span>
+        <span class="arrow">→</span>
+        <span class="mini-node"><b>7</b><span>next</span></span>
+        <span class="arrow">→</span>
+        <span class="null">NULL</span>
+      </div>
+      <p>У каждого звена два поля: <code>int data</code> и <code>Node* next</code>. Последнее звено хранит <code>next == NULL</code> — это признак конца. До <code>i</code>-го элемента нельзя добраться за O(1): нужно пройти все предыдущие указатели.</p>
+    </section>
+
+    <section class="card">
+      <h2>Почему <code>Node**</code>?</h2>
+      <p>Если функция меняет сам указатель <code>head</code> (пустой список, удаление последнего, удаление всего списка), ей передают адрес переменной <code>head</code>.</p>
+      <div class="compare">
+        <div class="small-card accent-red">
+          <h3>Передали <code>Node* head</code></h3>
+          <p>Меняется только локальная копия. <code>head = node</code> внутри функции не изменит <code>head</code> вызывающего.</p>
+        </div>
+        <div class="small-card accent-green">
+          <h3>Передали <code>Node** head</code></h3>
+          <p><code>*head = node</code> записывает новый адрес прямо в переменную <code>head</code> из <code>main</code>.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Сложность операций</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Операция</th><th>Функция</th><th>Сложность</th><th>Почему</th></tr></thead>
+        <tbody>
+          <tr><td>Поиск значения (операция 1)</td><td><code>findValue</code></td><td>O(n), лучший случай O(1)</td><td>Идём от <code>head</code> до первого совпадения или до <code>NULL</code></td></tr>
+          <tr><td>Вставка в конец (операция 4)</td><td><code>insertEnd</code></td><td>O(n)</td><td>Проверка дубликата + поиск последнего звена</td></tr>
+          <tr><td>Удаление с конца (операция 7)</td><td><code>deleteEnd</code></td><td>O(n)</td><td>Нужно найти предпоследнее звено, чтобы обнулить его <code>next</code></td></tr>
+          <tr><td>Дублирование звеньев</td><td><code>duplicateAfterValue</code></td><td>O(n)</td><td>Один проход, каждая копия вставляется за O(1)</td></tr>
+          <tr><td>Создание списка</td><td><code>createList</code></td><td>O(n²)</td><td>Для каждого значения — проверка уникальности по уже созданной части</td></tr>
+          <tr><td>Удаление всего списка</td><td><code>deleteList</code></td><td>O(n)</td><td>Освобождаем каждое звено, сохраняя <code>next</code> до <code>free</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint" style="margin:12px 0 0">Память: O(n) под звенья и O(1) дополнительных указателей. Ускорить вставку в конец до O(1) можно, если хранить <code>tail</code>; удаление с конца за O(1) требует двусвязного списка.</p>
+  </section>
+
+  <section class="card">
+    <h2>Что помнить в коде и на защите</h2>
+    <div class="grid two">
+      <div class="small-card accent-blue">
+        <h3>Порядок ссылок при дублировании</h3>
+        <p><code>copy-&gt;next = p-&gt;next;</code><br><code>p-&gt;next = copy;</code><br><code>p = copy-&gt;next;</code></p>
+        <p>Сначала копия цепляется к хвосту, и только потом <code>p</code> — к копии. Последняя строка перешагивает только что вставленную копию, иначе цикл никогда не закончится.</p>
+      </div>
+      <div class="small-card accent-blue">
+        <h3>Порядок при удалении списка</h3>
+        <p><code>next = p-&gt;next;</code><br><code>free(p);</code><br><code>p = next;</code></p>
+        <p>После <code>free</code> обращаться к <code>p-&gt;next</code> нельзя — это чтение освобождённой памяти. Ссылку сохраняют заранее.</p>
+      </div>
+      <div class="small-card accent-amber">
+        <h3>EOF в <code>readNumber</code></h3>
+        <p>Если ввод закончился (<kbd>Ctrl</kbd>+<kbd>Z</kbd> в Windows или исчерпан redirected-ввод), <code>scanf</code> вернёт <code>EOF</code>, а <code>while (getchar() != '\n')</code> зациклится. Нужна проверка на <code>EOF</code>. В обычном интерактивном прогоне не проявляется.</p>
+      </div>
+      <div class="small-card accent-amber">
+        <h3>Пункт 1 меню и <code>n &lt;= 0</code></h3>
+        <p>Сейчас старый список удаляется до проверки нового <code>n</code>: при неверном вводе он теряется. Правильнее сначала прочитать и проверить <code>n</code>, а уже потом очищать старый список.</p>
+      </div>
+      <div class="small-card accent-amber">
+        <h3>Нехватка памяти в <code>createList</code></h3>
+        <p>При <code>malloc == NULL</code> функция освобождает частичный список и возвращает <code>NULL</code>, но <code>main</code> всё равно печатает «Создан список из N элементов». Стоит проверять результат.</p>
+      </div>
+      <div class="small-card accent-green">
+        <h3>Где искать ответы</h3>
+        <p>Полная шпаргалка, сценарий тестирования и 24 вопроса с ответами — в <a href="readme.md">readme.md</a>. Исходник — <a href="lab3.c">lab3.c</a>, отчёт — <code>отчет лаба 3.docx</code>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Визуальная шпаргалка к лабораторной работе №3 · односвязный список · вариант 3</footer>
+
+<script>
+(() => {
+  const CODE = {
+    overview: String.raw`/* Звено односвязного списка */
+typedef struct Node {
+    int data;           // значение элемента
+    struct Node* next;  // указатель на следующее звено
+} Node;`,
+    find: String.raw`int findValue(Node* head, int value)
+{
+    int pos = 1;
+    for (Node* p = head; p != NULL; p = p->next, ++pos)
+    {
+        if (p->data == value) return pos;
+    }
+    return 0;
+}`,
+    insert: String.raw`void insertEnd(Node** head, int value)
+{
+    if (findValue(*head, value) != 0) return; // дубликат запрещён
+
+    Node* node = (Node*)malloc(sizeof(Node));
+    if (node == NULL) return;
+    node->data = value;
+    node->next = NULL;
+
+    if (*head == NULL)
+    {
+        *head = node;                 // список был пуст
+    }
+    else
+    {
+        Node* p = *head;
+        while (p->next != NULL) p = p->next;
+        p->next = node;               // прицепляем в конец
+    }
+}`,
+    deleteEnd: String.raw`int deleteEnd(Node** head)
+{
+    if (*head == NULL) return 0;
+
+    Node* p = *head;
+    if (p->next == NULL)
+    {
+        *head = NULL;                 // в списке было одно звено
+    }
+    else
+    {
+        while (p->next->next != NULL) p = p->next;
+        Node* last = p->next;
+        p->next = NULL;
+        p = last;
+    }
+    int value = p->data;
+    free(p);
+    return 1;
+}`,
+    duplicate: String.raw`int duplicateAfterValue(Node* head, int value)
+{
+    int count = 0;
+    Node* p = head;
+
+    while (p != NULL)
+    {
+        if (p->data == value)
+        {
+            Node* copy = (Node*)malloc(sizeof(Node));
+            if (copy == NULL) break;
+            copy->data = value;
+            copy->next = p->next;     // 1. копия помнит хвост
+            p->next = copy;           // 2. p теперь указывает на копию
+            ++count;
+            p = copy->next;           // 3. перешагиваем копию
+        }
+        else
+        {
+            p = p->next;
+        }
+    }
+    return count;
+}`,
+    clear: String.raw`void deleteList(Node** head)
+{
+    Node* p = *head;
+    while (p != NULL)
+    {
+        Node* next = p->next; // сохраняем адрес следующего звена
+        free(p);
+        p = next;
+    }
+    *head = NULL;
+}`
+  };
+
+  const INITIAL = [4, 7, 1, 12, 9];
+  const STEP_MS = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 70 : 430;
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+  const els = {
+    chain: $('#chain'),
+    note: $('#note'),
+    code: $('#code'),
+    complexity: $('#complexity'),
+    count: $('#count'),
+    value: $('#value')
+  };
+
+  let list = [...INITIAL];
+  let runId = 0;
+  let busy = false;
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function render(state) {
+    const arr = state.list || list;
+    const visited = new Set(state.visited || []);
+    els.chain.innerHTML = '';
+
+    if (arr.length === 0) {
+      const nul = document.createElement('span');
+      nul.className = 'null';
+      nul.textContent = 'NULL';
+      els.chain.appendChild(nul);
+      els.chain.setAttribute('aria-label', 'Список пуст: head указывает на NULL');
+    } else {
+      arr.forEach((value, i) => {
+        if (i > 0) {
+          const arrow = document.createElement('span');
+          arrow.className = 'arrow';
+          arrow.textContent = '→';
+          arrow.setAttribute('aria-hidden', 'true');
+          els.chain.appendChild(arrow);
+        }
+        const node = document.createElement('div');
+        node.className = 'node';
+        if (visited.has(i)) node.classList.add('visited');
+        if (state.current === i) node.classList.add('current');
+        if (state.match === i) node.classList.add('match');
+        if (state.fresh === i) node.classList.add('fresh');
+
+        const data = document.createElement('div');
+        data.className = 'data';
+        data.textContent = String(value);
+        const nxt = document.createElement('div');
+        nxt.className = 'nxt';
+        nxt.textContent = 'next';
+        node.append(data, nxt);
+
+        if (state.current === i) {
+          const tag = document.createElement('div');
+          tag.className = 'p-tag';
+          tag.textContent = 'p';
+          node.appendChild(tag);
+        }
+        els.chain.appendChild(node);
+      });
+      const arrow = document.createElement('span');
+      arrow.className = 'arrow';
+      arrow.textContent = '→';
+      arrow.setAttribute('aria-hidden', 'true');
+      els.chain.appendChild(arrow);
+      const nul = document.createElement('span');
+      nul.className = 'null';
+      nul.textContent = 'NULL';
+      els.chain.appendChild(nul);
+      els.chain.setAttribute('aria-label', `Список: ${arr.join(', ')}; конец указывает на NULL`);
+    }
+
+    els.note.textContent = state.note || '';
+    els.code.textContent = state.code || CODE.overview;
+    els.complexity.textContent = state.complexity ? `Сложность: ${state.complexity}` : 'Сложность: —';
+    els.count.textContent = `Элементов: ${arr.length}`;
+  }
+
+  function setButtonsDisabled(disabled) {
+    $$('button[data-op]').forEach((btn) => { btn.disabled = disabled; });
+  }
+
+  async function play(steps) {
+    const id = ++runId;
+    busy = true;
+    setButtonsDisabled(true);
+
+    for (const step of steps) {
+      if (id !== runId) return;
+      render(step);
+      await sleep(STEP_MS);
+    }
+    if (id !== runId) return;
+
+    const last = steps[steps.length - 1];
+    list = [...last.list];
+    render(last);
+    busy = false;
+    setButtonsDisabled(false);
+  }
+
+  function readValue() {
+    const raw = els.value.value.trim();
+    const value = Number(raw);
+    if (raw === '' || !Number.isInteger(value)) {
+      render({
+        list,
+        note: 'Введите целое число в поле «Значение».',
+        code: CODE.overview,
+        complexity: '—'
+      });
+      els.value.focus();
+      return null;
+    }
+    return value;
+  }
+
+  function buildFind(value) {
+    const arr = [...list];
+    const steps = [];
+    if (arr.length === 0) {
+      return [{ list: arr, note: 'Список пуст: head == NULL, возвращаем 0.', code: CODE.find, complexity: 'O(1)' }];
+    }
+    const visited = [];
+    for (let i = 0; i < arr.length; i++) {
+      visited.push(i);
+      const equal = arr[i] === value;
+      steps.push({
+        list: arr,
+        visited: [...visited],
+        current: i,
+        match: equal ? i : undefined,
+        note: equal
+          ? `p->data = ${arr[i]} — совпало! Возвращаем позицию ${i + 1}.`
+          : `p->data = ${arr[i]} ≠ ${value}; p = p->next, pos++.`,
+        code: CODE.find,
+        complexity: 'O(n), лучшее O(1)'
+      });
+      if (equal) return steps;
+    }
+    steps.push({
+      list: arr,
+      visited: [...visited],
+      note: `Дошли до NULL — значения ${value} нет в списке. Возвращаем 0.`,
+      code: CODE.find,
+      complexity: 'O(n), лучшее O(1)'
+    });
+    return steps;
+  }
+
+  function buildInsert(value) {
+    const arr = [...list];
+    const pos = arr.indexOf(value);
+    if (pos !== -1) {
+      return [{
+        list: arr,
+        match: pos,
+        note: `findValue вернул ${pos + 1}: значение ${value} уже есть в списке, вставка отменена.`,
+        code: CODE.insert,
+        complexity: 'O(n)'
+      }];
+    }
+    const steps = [];
+    const visited = [];
+    for (let i = 0; i < arr.length; i++) {
+      visited.push(i);
+      steps.push({
+        list: arr,
+        visited: [...visited],
+        current: i,
+        note: `Ищем конец: p->next != NULL → p = p->next (сейчас ${arr[i]}).`,
+        code: CODE.insert,
+        complexity: 'O(n)'
+      });
+    }
+    const next = [...arr, value];
+    steps.push({
+      list: next,
+      fresh: next.length - 1,
+      note: arr.length === 0
+        ? `Список пуст: *head = node ([${value}]).`
+        : `p->next = node ([${value}]); tail = node. Новый элемент в конце списка.`,
+      code: CODE.insert,
+      complexity: 'O(n)'
+    });
+    return steps;
+  }
+
+  function buildDeleteEnd() {
+    const arr = [...list];
+    if (arr.length === 0) {
+      return [{
+        list: arr,
+        note: 'Список пуст: head == NULL, удалять нечего. Возвращаем 0.',
+        code: CODE.deleteEnd,
+        complexity: 'O(1)'
+      }];
+    }
+    const deleted = arr[arr.length - 1];
+    if (arr.length === 1) {
+      return [{
+        list: [],
+        note: `В списке одно звено (${deleted}): head->next == NULL → *head = NULL; free(p). Возвращаем 1.`,
+        code: CODE.deleteEnd,
+        complexity: 'O(1)'
+      }];
+    }
+    const steps = [];
+    for (let i = 0; i <= arr.length - 2; i++) {
+      const visited = Array.from({ length: i }, (_, k) => k);
+      steps.push({
+        list: arr,
+        visited,
+        current: i,
+        note: i < arr.length - 2
+          ? `p->next->next != NULL → p = p->next (${arr[i]}).`
+          : `Остановились на предпоследнем звене: p->next → ${deleted}, а p->next->next == NULL.`,
+        code: CODE.deleteEnd,
+        complexity: 'O(n)'
+      });
+    }
+    steps.push({
+      list: arr.slice(0, -1),
+      note: `last = p->next (${deleted}); p->next = NULL; free(last). Удалён последний элемент ${deleted}, возвращаем 1.`,
+      code: CODE.deleteEnd,
+      complexity: 'O(n)'
+    });
+    return steps;
+  }
+
+  function buildDuplicate(value) {
+    const arr = [...list];
+    if (arr.length === 0) {
+      return [{
+        list: arr,
+        note: 'Список пуст: дублировать нечего. Вставлено 0.',
+        code: CODE.duplicate,
+        complexity: 'O(1)'
+      }];
+    }
+    const steps = [];
+    let i = 0;
+    let count = 0;
+    while (i < arr.length) {
+      if (arr[i] === value) {
+        steps.push({
+          list: [...arr],
+          current: i,
+          note: `p->data = ${arr[i]} — совпало! Вставляем копию сразу после этого звена.`,
+          code: CODE.duplicate,
+          complexity: 'O(n)'
+        });
+        arr.splice(i + 1, 0, value);
+        count++;
+        steps.push({
+          list: [...arr],
+          current: i + 1,
+          fresh: i + 1,
+          note: `copy->next = p->next; p->next = copy; p = copy->next — перешагиваем копию, чтобы не зациклиться. Вставок: ${count}.`,
+          code: CODE.duplicate,
+          complexity: 'O(n)'
+        });
+        i += 2;
+      } else {
+        steps.push({
+          list: [...arr],
+          current: i,
+          note: `p->data = ${arr[i]} ≠ ${value}; p = p->next.`,
+          code: CODE.duplicate,
+          complexity: 'O(n)'
+        });
+        i++;
+      }
+    }
+    steps.push({
+      list: [...arr],
+      note: `Готово: вставлено звеньев со значением ${value}: ${count}.`,
+      code: CODE.duplicate,
+      complexity: 'O(n)'
+    });
+    return steps;
+  }
+
+  function buildClear() {
+    const arr = [...list];
+    if (arr.length === 0) {
+      return [{
+        list: [],
+        note: 'Список уже пуст: head == NULL.',
+        code: CODE.clear,
+        complexity: 'O(1)'
+      }];
+    }
+    return [
+      {
+        list: arr,
+        visited: arr.map((_, i) => i),
+        note: 'Освобождаем звенья по очереди: сохраняем next = p->next до free(p), затем p = next.',
+        code: CODE.clear,
+        complexity: 'O(n)'
+      },
+      {
+        list: [],
+        note: 'Все звенья освобождены, *head = NULL. Список удалён.',
+        code: CODE.clear,
+        complexity: 'O(n)'
+      }
+    ];
+  }
+
+  function reset() {
+    runId++;
+    busy = false;
+    list = [...INITIAL];
+    setButtonsDisabled(false);
+    render({
+      list,
+      note: 'Демо-список 4 → 7 → 1 → 12 → 9. Выберите операцию — шаги алгоритма подсветятся на схеме.',
+      code: CODE.overview,
+      complexity: '—'
+    });
+  }
+
+  $$('button[data-op]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (busy) return;
+      const op = btn.dataset.op;
+      let steps;
+      if (op === 'deleteEnd') {
+        steps = buildDeleteEnd();
+      } else if (op === 'clear') {
+        steps = buildClear();
+      } else {
+        const value = readValue();
+        if (value === null) return;
+        if (op === 'find') steps = buildFind(value);
+        else if (op === 'insert') steps = buildInsert(value);
+        else steps = buildDuplicate(value);
+      }
+      play(steps);
+    });
+  });
+
+  $('#resetBtn').addEventListener('click', reset);
+  els.value.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      $('button[data-op="find"]').click();
+    }
+  });
+
+  reset();
+})();
+</script>
+</body>
+</html>

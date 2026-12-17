@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лабораторная №4 — бинарное дерево поиска: визуальная шпаргалка</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #172033;
+    --muted: #64708a;
+    --line: #dce2ee;
+    --blue: #2563eb;
+    --indigo: #4f46e5;
+    --green: #15803d;
+    --amber: #b45309;
+    --orange: #c2410c;
+    --shadow: 0 10px 30px rgba(23, 32, 51, .07);
+    --radius: 18px;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.55; font-size: 16px; }
+  a { color: var(--blue); }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 20px; }
+  header { background: linear-gradient(135deg, #0f172a 0%, #14532d 58%, #1e3a8a 100%); color: #fff; padding: 42px 0 36px; margin-bottom: 26px; }
+  header .eyebrow { margin: 0 0 10px; text-transform: uppercase; letter-spacing: .09em; font-size: .75rem; font-weight: 700; color: #bbf7d0; }
+  header h1 { margin: 0 0 12px; font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.12; }
+  header h1 span { color: #86efac; }
+  header .lead { margin: 0; max-width: 800px; color: #dcfce7; font-size: 1rem; }
+  header a { color: #bbf7d0; }
+  main.wrap { padding-bottom: 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; margin-bottom: 18px; }
+  h2 { font-size: 1.25rem; margin: 0 0 12px; line-height: 1.25; }
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .section-head h2 { margin: 0; }
+  .badge { font-size: .78rem; font-weight: 700; color: #065f46; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .hint { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
+  .grid { display: grid; gap: 18px; }
+  .grid.two { grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); }
+  .grid.three { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+  .small-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #f8fafc; }
+  .small-card h3 { margin: 0 0 6px; font-size: 1rem; }
+  .small-card p { margin: 0 0 8px; font-size: .92rem; }
+  .small-card p:last-child { margin-bottom: 0; }
+  .small-card.accent-green { border-color: #bbf7d0; background: #f0fdf4; }
+  .small-card.accent-red { border-color: #fecaca; background: #fef2f2; }
+  .small-card.accent-blue { border-color: #bfdbfe; background: #eff6ff; }
+  .small-card.accent-amber { border-color: #fde68a; background: #fffbeb; }
+
+  /* Живое дерево */
+  .tree-wrap { display: block; background: linear-gradient(180deg, #f8fafc, #f1f5f9); border: 1px solid var(--line); border-radius: 14px; padding: 10px; overflow: auto; max-height: 560px; }
+  .tree-wrap svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+  .edge { stroke: #94a3b8; stroke-width: 2.4; stroke-linecap: round; }
+  .node circle { fill: #fff; stroke: #475569; stroke-width: 2.5; transition: fill .2s, stroke .2s; }
+  .node text { fill: #0f172a; font-size: 14px; font-weight: 800; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .node.visited circle { fill: #e0e7ff; stroke: #6366f1; }
+  .node.current circle { fill: #fde68a; stroke: #d97706; stroke-width: 3.4; }
+  .node.match circle, .node.fresh circle { fill: #bbf7d0; stroke: #16a34a; stroke-width: 3.4; }
+  .node.left circle { fill: #dbeafe; stroke: #2563eb; }
+  .node.right circle { fill: #ffedd5; stroke: #ea580c; }
+  .empty-text { fill: #64748a; font-size: 15px; font-weight: 700; text-anchor: middle; dominant-baseline: central; font-family: var(--sans); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: .78rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #64748b; background: #fff; display: inline-block; }
+  .swatch.visited { border-color: #6366f1; background: #e0e7ff; }
+  .swatch.current { border-color: #d97706; background: #fde68a; }
+  .swatch.match { border-color: #16a34a; background: #bbf7d0; }
+  .swatch.left { border-color: #2563eb; background: #dbeafe; }
+  .swatch.right { border-color: #ea580c; background: #ffedd5; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+  .controls label { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .9rem; color: var(--muted); }
+  input[type="number"] { width: 86px; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; font: inherit; font-weight: 700; color: var(--text); background: #fff; }
+  input[type="number"]:focus-visible, button:focus-visible { outline: 3px solid rgba(37, 99, 235, .35); outline-offset: 2px; }
+  button { border: 1.5px solid var(--line); background: #fff; color: var(--text); font: inherit; font-size: .9rem; font-weight: 700; padding: 8px 12px; border-radius: 10px; cursor: pointer; transition: transform .12s, background .15s, border-color .15s, opacity .15s; }
+  button:hover { background: #f1f5f9; border-color: #cbd5e1; }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  button.primary { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+  button.primary:hover { background: #4338ca; border-color: #4338ca; }
+  button.danger { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+  button.danger:hover { background: #fee2e2; border-color: #fca5a5; }
+  button.ghost { background: transparent; }
+  button.preset { font-size: .8rem; padding: 5px 9px; border-radius: 8px; background: #f8fafc; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; font-size: .82rem; color: var(--muted); }
+  .presets b { color: var(--text); }
+
+  .status-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+  .note { flex: 1 1 360px; min-height: 48px; margin: 0; padding: 10px 12px; background: #f8fafc; border-left: 4px solid var(--indigo); border-radius: 8px; font-size: .94rem; color: #1e293b; }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { font-size: .78rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; white-space: nowrap; }
+  .chip.complexity { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+
+  details.codebox { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcff; overflow: hidden; }
+  details.codebox summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; font-weight: 700; font-size: .9rem; color: var(--muted); }
+  details.codebox summary::-webkit-details-marker { display: none; }
+  details.codebox summary::after { content: "раскрыть"; font-size: .78rem; color: var(--blue); font-weight: 700; }
+  details.codebox[open] summary::after { content: "свернуть"; }
+  pre { margin: 0; padding: 14px; background: #0f172a; color: #e2e8f0; font: 13px/1.5 var(--mono); overflow: auto; }
+  code { font-family: var(--mono); font-size: .88em; background: #eef2ff; padding: 1px 5px; border-radius: 5px; }
+  pre code { background: none; padding: 0; }
+  kbd { font-family: var(--mono); font-size: .82em; background: #f1f5f9; border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; }
+
+  .case-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #f8fafc; }
+  .case-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--indigo); color: #fff; font-weight: 800; font-size: .85rem; margin-bottom: 6px; }
+  .case-card h3 { margin: 0 0 6px; font-size: 1rem; }
+  .case-card p { margin: 0 0 8px; font-size: .9rem; }
+  .case-card p:last-child { margin-bottom: 0; }
+  .mono { font-family: var(--mono); font-size: .82rem; background: #eef2ff; border-radius: 8px; padding: 7px 9px; color: #3730a3; }
+
+  .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .chart-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #f8fafc; }
+  .chart-card h3 { margin: 0 0 6px; font-size: 1rem; }
+  .legend-inline { display: flex; flex-wrap: wrap; gap: 12px; font-size: .78rem; color: var(--muted); margin-bottom: 6px; }
+  .legend-inline i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  svg.chart { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  .chart .grid { stroke: #e2e8f0; stroke-width: 1; }
+  .chart .axis-label { fill: #64748b; font-size: 10px; font-family: var(--sans); }
+  .chart .axis-title { fill: #64748b; font-size: 10px; font-weight: 700; font-family: var(--sans); }
+  .chart-note { margin: 8px 0 0; font-size: .84rem; color: var(--muted); }
+
+  footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 10px 0 30px; }
+  @media (max-width: 650px) {
+    .card { padding: 16px; }
+    .tree-wrap { padding: 4px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="eyebrow">Алгоритмы и обработка данных · Лабораторная №4 · Вариант 7 · D = [−50; 50]</p>
+    <h1>Бинарное дерево поиска <span>визуально</span></h1>
+    <p class="lead">Пошаговый спуск по BST, три случая удаления, обходы, высота, сумма кратных 5 в поддеревьях и графики этапа 2. Подробная теория и вопросы к защите — в <a href="README.md">README.md</a>.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" aria-labelledby="live-title">
+    <div class="section-head">
+      <h2 id="live-title">1. Живое дерево</h2>
+      <span class="badge">слева меньше · справа больше</span>
+    </div>
+    <p class="hint">Учебное дерево из 9 ключей: <b>24 — корень</b>, слева 9, справа 47. Выберите операцию или один из примеров удаления — шаги алгоритма подсветятся на схеме.</p>
+
+    <div class="tree-wrap">
+      <svg id="tree" role="img" aria-label="Бинарное дерево поиска"></svg>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="swatch visited"></i>пройдено</span>
+      <span><i class="swatch current"></i>текущий узел</span>
+      <span><i class="swatch match"></i>найден / новый / удалён</span>
+      <span><i class="swatch left"></i>левое поддерево (вариант 7)</span>
+      <span><i class="swatch right"></i>правое поддерево (вариант 7)</span>
+    </div>
+
+    <div class="controls">
+      <label for="key">Ключ <input id="key" type="number" value="12" step="1" inputmode="numeric"></label>
+      <button class="primary" data-op="find">Найти</button>
+      <button data-op="insert">Вставить</button>
+      <button data-op="delete">Удалить</button>
+      <button data-op="inorder">Inorder-обход</button>
+      <button data-op="height">Высота</button>
+      <button data-op="variant">Вариант 7: кратные 5</button>
+      <button data-op="deleteTree" class="danger">Удалить дерево</button>
+      <button id="resetBtn" class="ghost">Сброс</button>
+    </div>
+    <div class="presets">
+      <b>Примеры удаления на исходном дереве:</b>
+      <button class="preset" data-del="4">лист: 4</button>
+      <button class="preset" data-del="2">один ребёнок: 2</button>
+      <button class="preset" data-del="9">два ребёнка: 9</button>
+    </div>
+
+    <div class="status-row">
+      <p id="note" class="note" aria-live="polite"></p>
+      <div class="stats">
+        <span id="stats" class="chip"></span>
+        <span id="complexity" class="chip complexity"></span>
+      </div>
+    </div>
+
+    <details class="codebox">
+      <summary>Псевдокод операции</summary>
+      <pre><code id="code"></code></pre>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>2. Три случая удаления узла</h2>
+    <p class="hint">В коде удаление сводится к трём ветвям; для двух детей используется минимум правого поддерева.</p>
+    <div class="grid three">
+      <article class="case-card">
+        <span class="case-num">0</span>
+        <h3>Лист — детей нет</h3>
+        <p>Освобождаем узел, а родитель получает <code>NULL</code> вместо ссылки на него.</p>
+        <p class="mono">4: free(4); родитель.left = NULL</p>
+      </article>
+      <article class="case-card">
+        <span class="case-num">1</span>
+        <h3>Один ребёнок</h3>
+        <p>Ребёнок поднимается на место удаляемого узла — ссылка родителя ведёт уже на него.</p>
+        <p class="mono">2 (правый ребёнок 4) → 4 встаёт на место 2</p>
+      </article>
+      <article class="case-card">
+        <span class="case-num">2</span>
+        <h3>Два ребёнка</h3>
+        <p>Находим минимум в правом поддереве, копируем его ключ в удаляемый узел, затем удаляем сам минимум (у него нет левого ребёнка).</p>
+        <p class="mono">9: минимум справа = 12 → ключ 12 встаёт на место 9, узел 12 удаляется</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. Обходы, высота и вариант 7</h2>
+    <div class="grid two">
+      <div class="small-card accent-blue">
+        <h3>Симметричный обход (inorder)</h3>
+        <p><b>лево → корень → право</b>. Для BST даёт отсортированную последовательность за O(n).</p>
+        <p class="mono">2 → 4 → 9 → 12 → 19 → 24 → 43 → 47 → 50</p>
+      </div>
+      <div class="small-card accent-blue">
+        <h3>Удаление дерева (postorder)</h3>
+        <p><b>лево → право → корень</b>, и только потом <code>free(root)</code>. Так мы не теряем доступ к детям.</p>
+      </div>
+      <div class="small-card accent-green">
+        <h3>Высота дерева</h3>
+        <p><code>h = 1 + max(hL, hR)</code>; пустое дерево — 0. В этой работе высота считается <b>в узлах</b>: один узел — 1, цепочка из n узлов — n.</p>
+      </div>
+      <div class="small-card accent-amber">
+        <h3>Вариант 7: кратные 5</h3>
+        <p>Сумма ключей с <code>key % 5 == 0</code> отдельно в левом и правом поддеревьях корня; сам корень не входит. Для демо-дерева: слева — <b>0</b> (кратных 5 нет), справа — <b>50</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. Этап 2: почему порядок вставки важен</h2>
+    <p class="hint">Высоты из отчёта: 12 значений n от 25 до 300 с шагом 25. Случайная перестановка усреднена по 20 перемешиваниям (<code>srand(42)</code>, Windows, gcc 14.1.0).</p>
+    <div class="chart-grid">
+      <article class="chart-card">
+        <h3>Случайная последовательность</h3>
+        <div class="legend-inline">
+          <span><i style="background:#4f46e5"></i>обычное дерево</span>
+          <span><i style="background:#ea580c"></i>рандомизированное</span>
+        </div>
+        <svg id="chartRandom" class="chart" role="img" aria-label="График высоты BST для случайной последовательности"></svg>
+        <p class="chart-note">Обе высоты растут примерно как O(log n): при n = 300 — 17 и 17.75.</p>
+      </article>
+      <article class="chart-card">
+        <h3>Отсортированная последовательность</h3>
+        <div class="legend-inline">
+          <span><i style="background:#4f46e5"></i>обычное дерево (цепочка)</span>
+          <span><i style="background:#ea580c"></i>рандомизированное</span>
+        </div>
+        <svg id="chartSorted" class="chart" role="img" aria-label="График высоты BST для отсортированной последовательности"></svg>
+        <p class="chart-note">Обычное BST вырождается в цепочку: h = n (до 300). Случайная перестановка даёт ~log n (16.75 при n = 300).</p>
+      </article>
+    </div>
+    <div class="small-card accent-blue" style="margin-top:16px">
+      <p><b>Вывод:</b> при отсортированном входе каждый новый ключ уходит в крайний правый узел, и поиск становится O(n). Рандомизация порядка вставки в среднем возвращает логарифмическую высоту, но не даёт жёсткой гарантии для каждого конкретного дерева — в отличие от AVL или красно-чёрных деревьев.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5. Что помнить в коде и на защите</h2>
+    <div class="grid two">
+      <div class="small-card accent-amber">
+        <h3>Непроверенный <code>malloc</code></h3>
+        <p>В <code>buildHeight</code> не проверяется <code>copy</code> на <code>NULL</code>, а в <code>main</code> — массив <code>sortedKeys</code>. <code>gcc -fanalyzer</code> предупреждает об этом. Стоит добавить проверку, как в <code>createNode</code>; на n ≤ 300 сбой маловероятен.</p>
+      </div>
+      <div class="small-card accent-amber">
+        <h3>Диапазон ключей этапа 2</h3>
+        <p>На Windows/MinGW <code>RAND_MAX = 32767</code>, поэтому <code>rand() % 1000000</code> даёт только <code>[1; 32767]</code> (в заявленный диапазон значения входят, но верхняя часть не используется). Для полного покрытия нужно собирать число из нескольких <code>rand()</code> — тогда изменятся все таблицы.</p>
+      </div>
+      <div class="small-card accent-amber">
+        <h3>Опечатка в выводимой строке</h3>
+        <p>В коде и отчёте: «записана <b>в второй</b> массив» вместо «во второй массив». Если править — обновить текст программы и результатов в <code>отчет лаба 4.docx</code>.</p>
+      </div>
+      <div class="small-card accent-blue">
+        <h3>Воспроизводимость</h3>
+        <p>Числа таблиц зависят от реализации <code>rand()</code>: на Windows gcc 14.1.0 они совпадают с отчётом, на glibc/Linux — нет. На защите это объясняется фиксированным <code>srand(42)</code> и средой из отчёта.</p>
+      </div>
+      <div class="small-card accent-blue">
+        <h3>Высота в узлах</h3>
+        <p>Пустое дерево — 0, один узел — 1. Если преподаватель считает высоту в рёбрах, все значения будут на 1 меньше; в отчёте соглашение зафиксировано явно.</p>
+      </div>
+      <div class="small-card accent-green">
+        <h3>Где искать ответы</h3>
+        <p>Полная шпаргалка и разбор вопросов — в <a href="README.md">README.md</a>. Исходник — <a href="lab4.c">lab4.c</a>, отчёт — <code>отчет лаба 4.docx</code>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Визуальная шпаргалка к лабораторной работе №4 · бинарное дерево поиска · вариант 7</footer>
+
+<script>
+(() => {
+  const CODE = {
+    overview: String.raw`typedef struct Node {
+    int key;               // значение ключа
+    struct Node* left;     // левое поддерево
+    struct Node* right;    // правое поддерево
+} Node;`,
+    find: String.raw`Node* findNode(Node* root, int key)
+{
+    if (root == NULL) return NULL;
+    if (key == root->key) return root;
+    if (key < root->key) return findNode(root->left, key);
+    return findNode(root->right, key);
+}`,
+    insert: String.raw`Node* insert(Node* root, int key)
+{
+    if (root == NULL) return createNode(key);
+    if (key < root->key) root->left = insert(root->left, key);
+    else if (key > root->key) root->right = insert(root->right, key);
+    return root;
+}`,
+    remove: String.raw`Node* deleteMin(Node* root, int* minKey)
+{
+    if (root->left == NULL)
+    {
+        *minKey = root->key;
+        Node* right = root->right;
+        free(root);
+        return right;
+    }
+    root->left = deleteMin(root->left, minKey);
+    return root;
+}
+
+Node* removeNode(Node* root, int key, int* removed)
+{
+    if (root == NULL) return NULL;
+    if (key < root->key)
+        root->left = removeNode(root->left, key, removed);
+    else if (key > root->key)
+        root->right = removeNode(root->right, key, removed);
+    else
+    {
+        *removed = 1;
+        if (root->left == NULL)   // 0 детей или только правый
+        {
+            Node* right = root->right;
+            free(root);
+            return right;
+        }
+        if (root->right == NULL)  // только левый ребёнок
+        {
+            Node* left = root->left;
+            free(root);
+            return left;
+        }
+        // 2 ребёнка: минимум правого поддерева встаёт на место узла
+        int minKey;
+        root->right = deleteMin(root->right, &minKey);
+        root->key = minKey;
+    }
+    return root;
+}`,
+    inorder: String.raw`void inorder(Node* root)
+{
+    if (root == NULL) return;
+    inorder(root->left);
+    printf("%d ", root->key);
+    inorder(root->right);
+}`,
+    height: String.raw`int height(Node* root)
+{
+    if (root == NULL) return 0;
+    int hl = height(root->left);
+    int hr = height(root->right);
+    return 1 + (hl > hr ? hl : hr);
+}`,
+    variant: String.raw`long long sumMultiples(Node* root)
+{
+    if (root == NULL) return 0;
+    long long sum = (root->key % 5 == 0) ? root->key : 0;
+    return sum + sumMultiples(root->left) + sumMultiples(root->right);
+}
+
+void subtreeSums(Node* root, long long* leftSum, long long* rightSum)
+{
+    if (root == NULL) { *leftSum = 0; *rightSum = 0; return; }
+    *leftSum = sumMultiples(root->left);
+    *rightSum = sumMultiples(root->right);
+}`,
+    deleteTree: String.raw`void deleteTreeRec(Node* root)
+{
+    if (root == NULL) return;
+    deleteTreeRec(root->left);
+    deleteTreeRec(root->right);
+    free(root);
+}`,
+    deleteTreeOnly: String.raw`// Постфиксный обход: лево → право → корень, затем free(root)`
+  };
+
+  const INITIAL_KEYS = [24, 9, 47, 2, 4, 19, 12, 43, 50];
+  const STEP_MS = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 70 : 480;
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => [...document.querySelectorAll(sel)];
+
+  const els = {
+    tree: $('#tree'),
+    note: $('#note'),
+    code: $('#code'),
+    complexity: $('#complexity'),
+    stats: $('#stats'),
+    key: $('#key')
+  };
+
+  let root = buildTree(INITIAL_KEYS);
+  let runId = 0;
+  let busy = false;
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function makeNode(key) { return { key, left: null, right: null }; }
+
+  function insertNode(node, key) {
+    if (!node) return makeNode(key);
+    if (key < node.key) node.left = insertNode(node.left, key);
+    else if (key > node.key) node.right = insertNode(node.right, key);
+    return node;
+  }
+
+  function buildTree(keys) {
+    let r = null;
+    for (const key of keys) r = insertNode(r, key);
+    return r;
+  }
+
+  function cloneTree(node) {
+    if (!node) return null;
+    return { key: node.key, left: cloneTree(node.left), right: cloneTree(node.right) };
+  }
+
+  function countOf(node) {
+    return node ? 1 + countOf(node.left) + countOf(node.right) : 0;
+  }
+
+  function heightOf(node) {
+    return node ? 1 + Math.max(heightOf(node.left), heightOf(node.right)) : 0;
+  }
+
+  function collect(node, out = []) {
+    if (!node) return out;
+    collect(node.left, out);
+    out.push(node.key);
+    collect(node.right, out);
+    return out;
+  }
+
+  function collectAll(node, out = []) {
+    if (!node) return out;
+    out.push(node.key);
+    collectAll(node.left, out);
+    collectAll(node.right, out);
+    return out;
+  }
+
+  function longestPath(node) {
+    if (!node) return [];
+    const left = longestPath(node.left);
+    const right = longestPath(node.right);
+    return [node.key, ...(left.length >= right.length ? left : right)];
+  }
+
+  function findNode(node, key) {
+    let cur = node;
+    while (cur) {
+      if (key === cur.key) return cur;
+      cur = key < cur.key ? cur.left : cur.right;
+    }
+    return null;
+  }
+
+  function pathTo(node, key) {
+    const path = [];
+    let cur = node;
+    while (cur) {
+      path.push(cur.key);
+      if (key === cur.key) return { path, found: true };
+      cur = key < cur.key ? cur.left : cur.right;
+    }
+    return { path, found: false };
+  }
+
+  function minPath(node) {
+    const path = [];
+    let cur = node;
+    while (cur) {
+      path.push(cur.key);
+      if (!cur.left) break;
+      cur = cur.left;
+    }
+    return path;
+  }
+
+  function deleteMinNode(node) {
+    if (!node.left) return node.right;
+    node.left = deleteMinNode(node.left);
+    return node;
+  }
+
+  function deleteNode(node, key) {
+    if (!node) return null;
+    if (key < node.key) {
+      node.left = deleteNode(node.left, key);
+      return node;
+    }
+    if (key > node.key) {
+      node.right = deleteNode(node.right, key);
+      return node;
+    }
+    if (!node.left) return node.right;
+    if (!node.right) return node.left;
+    let minNode = node.right;
+    while (minNode.left) minNode = minNode.left;
+    node.key = minNode.key;
+    node.right = deleteMinNode(node.right);
+    return node;
+  }
+
+  function layoutTree(treeRoot) {
+    const positioned = [];
+    let col = 0;
+    const walk = (node, depth) => {
+      if (!node) return;
+      walk(node.left, depth + 1);
+      positioned.push({ node, key: node.key, col: col++, depth });
+      walk(node.right, depth + 1);
+    };
+    walk(treeRoot, 0);
+    return { positioned, count: positioned.length };
+  }
+
+  function render(state) {
+    const viewRoot = state.root !== undefined ? state.root : root;
+    const visited = new Set(state.visited || []);
+    const leftSet = state.leftSet || new Set();
+    const rightSet = state.rightSet || new Set();
+    const { positioned, count } = layoutTree(viewRoot);
+    const svg = els.tree;
+
+    if (count === 0) {
+      svg.setAttribute('viewBox', '0 0 440 160');
+      svg.innerHTML = '<text x="220" y="80" class="empty-text">root = NULL — дерево пусто</text>';
+      svg.style.maxWidth = '440px';
+      svg.setAttribute('aria-label', 'Дерево пусто');
+    } else {
+      const step = 72;
+      const padX = 46;
+      const baseY = 48;
+      const levelH = 74;
+      const used = padX * 2 + Math.max(0, count - 1) * step;
+      const W = Math.max(440, used);
+      const offsetX = (W - used) / 2;
+      const maxDepth = positioned.reduce((max, p) => Math.max(max, p.depth), 0);
+      const H = Math.max(160, 68 + maxDepth * levelH + 34);
+      const coord = new Map();
+      positioned.forEach((p) => {
+        coord.set(p.node, {
+          x: offsetX + padX + p.col * step,
+          y: baseY + p.depth * levelH
+        });
+      });
+
+      let edges = '';
+      for (const p of positioned) {
+        for (const child of [p.node.left, p.node.right]) {
+          if (!child) continue;
+          const a = coord.get(p.node);
+          const b = coord.get(child);
+          edges += `<line class="edge" x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}"/>`;
+        }
+      }
+
+      let nodes = '';
+      for (const p of positioned) {
+        const c = coord.get(p.node);
+        const cls = ['node'];
+        if (visited.has(p.key)) cls.push('visited');
+        if (state.current === p.key) cls.push('current');
+        if (state.match === p.key) cls.push('match');
+        if (state.fresh === p.key) cls.push('fresh');
+        if (leftSet.has(p.key)) cls.push('left');
+        if (rightSet.has(p.key)) cls.push('right');
+        nodes += `<g class="${cls.join(' ')}" transform="translate(${c.x.toFixed(1)} ${c.y.toFixed(1)})"><circle r="21"/><text>${p.key}</text></g>`;
+      }
+
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = edges + nodes;
+      svg.style.maxWidth = `${Math.min(Math.max(W, 440), 1028)}px`;
+      svg.setAttribute('aria-label', `Дерево поиска: ${collect(viewRoot).join(', ')}`);
+    }
+
+    els.note.textContent = state.note || '';
+    els.code.textContent = state.code || CODE.overview;
+    els.complexity.textContent = state.complexity ? `Сложность: ${state.complexity}` : 'Сложность: —';
+    els.stats.textContent = count
+      ? `Узлов: ${count} · высота: ${heightOf(viewRoot)}`
+      : 'Узлов: 0 · высота: 0';
+  }
+
+  function setButtonsDisabled(disabled) {
+    $$('button[data-op], button[data-del]').forEach((btn) => { btn.disabled = disabled; });
+  }
+
+  async function play(steps) {
+    const id = ++runId;
+    busy = true;
+    setButtonsDisabled(true);
+
+    for (const step of steps) {
+      if (id !== runId) return;
+      render(step);
+      await sleep(STEP_MS);
+    }
+    if (id !== runId) return;
+
+    const last = steps[steps.length - 1];
+    root = cloneTree(last.root);
+    render(last);
+    busy = false;
+    setButtonsDisabled(false);
+  }
+
+  function readKey() {
+    const raw = els.key.value.trim();
+    const key = Number(raw);
+    if (raw === '' || !Number.isInteger(key)) {
+      render({ root, note: 'Введите целое число в поле «Ключ».', code: CODE.overview, complexity: '—' });
+      els.key.focus();
+      return null;
+    }
+    return key;
+  }
+
+  function buildFind(key) {
+    const work = cloneTree(root);
+    if (!work) {
+      return [{ root: null, note: 'Дерево пусто: искать нечего.', code: CODE.find, complexity: 'O(1)' }];
+    }
+    const { path, found } = pathTo(work, key);
+    const steps = [];
+    for (let i = 0; i < path.length; i++) {
+      const cur = path[i];
+      const isLast = i === path.length - 1;
+      const isFound = isLast && found;
+      let note;
+      if (isFound) {
+        note = `Ключ ${key} найден. Узлов на пути: ${path.length} — O(h).`;
+      } else {
+        const goesLeft = key < cur;
+        note = `Сравниваем ${key} и ${cur}: ${key} ${goesLeft ? '<' : '>'} ${cur} → идём ${goesLeft ? 'влево' : 'вправо'}.`;
+      }
+      steps.push({
+        root: cloneTree(work),
+        visited: path.slice(0, i + 1),
+        current: cur,
+        match: isFound ? cur : undefined,
+        note,
+        code: CODE.find,
+        complexity: 'O(h)'
+      });
+    }
+    if (!found) {
+      steps.push({
+        root: cloneTree(work),
+        visited: [...path],
+        note: `Дошли до NULL: ключа ${key} в дереве нет.`,
+        code: CODE.find,
+        complexity: 'O(h)'
+      });
+    }
+    return steps;
+  }
+
+  function buildInsert(key) {
+    const work = cloneTree(root);
+    if (!work) {
+      const single = insertNode(null, key);
+      return [{
+        root: single,
+        fresh: key,
+        note: `Дерево было пустым: новый корень — ${key}. Узлов: 1, высота: 1.`,
+        code: CODE.insert,
+        complexity: 'O(1)'
+      }];
+    }
+    const { path, found } = pathTo(work, key);
+    if (!found && countOf(work) >= 14) {
+      return [{
+        root: cloneTree(work),
+        note: 'В демо-дереве уже 14 узлов — нажмите «Сброс», чтобы продолжить с исходным деревом.',
+        code: CODE.insert,
+        complexity: 'O(h)'
+      }];
+    }
+    const steps = [];
+    for (let i = 0; i < path.length; i++) {
+      const cur = path[i];
+      const isLast = i === path.length - 1;
+      const isDup = isLast && found;
+      let note = `${key} ${key < cur ? '<' : '>'} ${cur} → идём ${key < cur ? 'влево' : 'вправо'}.`;
+      if (isDup) note = `Ключ ${key} уже есть в дереве — дубликаты игнорируются, insert ничего не меняет.`;
+      steps.push({
+        root: cloneTree(work),
+        visited: path.slice(0, i + 1),
+        current: cur,
+        match: isDup ? cur : undefined,
+        note,
+        code: CODE.insert,
+        complexity: 'O(h)'
+      });
+    }
+    if (!found) {
+      insertNode(work, key);
+      steps.push({
+        root: cloneTree(work),
+        fresh: key,
+        note: `Дошли до NULL и создали лист ${key}. Узлов: ${countOf(work)}, высота: ${heightOf(work)}.`,
+        code: CODE.insert,
+        complexity: 'O(h)'
+      });
+    }
+    return steps;
+  }
+
+  function buildDelete(key) {
+    const work = cloneTree(root);
+    if (!work) {
+      return [{ root: null, note: 'Дерево пусто: удалять нечего.', code: CODE.remove, complexity: 'O(1)' }];
+    }
+    const { path, found } = pathTo(work, key);
+    const steps = [];
+    for (let i = 0; i < path.length; i++) {
+      const cur = path[i];
+      const isLast = i === path.length - 1;
+      let note;
+      if (isLast && found) {
+        note = `Нашли узел ${key}. Смотрим число детей.`;
+      } else {
+        const goesLeft = key < cur;
+        note = `${key} ${goesLeft ? '<' : '>'} ${cur} → идём ${goesLeft ? 'влево' : 'вправо'}.`;
+      }
+      steps.push({
+        root: cloneTree(work),
+        visited: path.slice(0, i + 1),
+        current: cur,
+        note,
+        code: CODE.remove,
+        complexity: 'O(h)'
+      });
+    }
+    if (!found) {
+      steps.push({
+        root: cloneTree(work),
+        visited: [...path],
+        note: `Ключ ${key} не найден — удалять нечего.`,
+        code: CODE.remove,
+        complexity: 'O(h)'
+      });
+      return steps;
+    }
+
+    const target = findNode(work, key);
+    const children = (target.left ? 1 : 0) + (target.right ? 1 : 0);
+    let replacedKey = null;
+
+    if (children === 0) {
+      steps.push({
+        root: cloneTree(work),
+        visited: [...path],
+        match: key,
+        note: `Случай 0 детей (лист ${key}): освобождаем узел и возвращаем NULL родителю.`,
+        code: CODE.remove,
+        complexity: 'O(h)'
+      });
+    } else if (children === 1) {
+      const child = target.left || target.right;
+      steps.push({
+        root: cloneTree(work),
+        visited: [...path],
+        current: key,
+        fresh: child.key,
+        note: `Случай 1 ребёнка: у ${key} есть только ${target.left ? 'левый' : 'правый'} ребёнок ${child.key}; он встаёт на место ${key}.`,
+        code: CODE.remove,
+        complexity: 'O(h)'
+      });
+    } else {
+      const minKeys = minPath(target.right);
+      replacedKey = minKeys[minKeys.length - 1];
+      steps.push({
+        root: cloneTree(work),
+        visited: [...path],
+        current: key,
+        note: `Случай 2 детей: у ${key} есть и левое, и правое поддеревья. Ищем минимум в правом поддереве.`,
+        code: CODE.remove,
+        complexity: 'O(h)'
+      });
+      const visitedMin = [...new Set([...path, ...minKeys])];
+      steps.push({
+        root: cloneTree(work),
+        visited: visitedMin,
+        match: key,
+        current: replacedKey,
+        note: `Идём вправо от ${key}, затем всё время влево — минимум ${replacedKey}. Копируем его ключ в узел ${key}, а сам узел ${replacedKey} удаляем (у него нет левого ребёнка).`,
+        code: CODE.remove,
+        complexity: 'O(h)'
+      });
+    }
+
+    const after = deleteNode(cloneTree(work), key);
+    let finalNote;
+    if (children === 0) finalNote = `Узел ${key} удалён (лист). Узлов: ${countOf(after)}, высота: ${heightOf(after)}.`;
+    else if (children === 1) finalNote = `Ребёнок занял место ${key}. Узлов: ${countOf(after)}, высота: ${heightOf(after)}.`;
+    else finalNote = `Ключ ${replacedKey} занял место ${key}; старый узел ${replacedKey} удалён. Узлов: ${countOf(after)}, высота: ${heightOf(after)}.`;
+    steps.push({
+      root: after,
+      fresh: replacedKey || undefined,
+      note: finalNote,
+      code: CODE.remove,
+      complexity: 'O(h)'
+    });
+    return steps;
+  }
+
+  function buildInorder() {
+    const work = cloneTree(root);
+    const seq = collect(work);
+    if (seq.length === 0) {
+      return [{ root: work, note: 'Дерево пусто — обход ничего не выводит.', code: CODE.inorder, complexity: 'O(1)' }];
+    }
+    const steps = [];
+    const visited = [];
+    for (const key of seq) {
+      visited.push(key);
+      steps.push({
+        root: cloneTree(work),
+        visited: [...visited],
+        current: key,
+        note: `Inorder: left → root → right. Очередной ключ: ${key}.`,
+        code: CODE.inorder,
+        complexity: 'O(n)'
+      });
+    }
+    steps.push({
+      root: cloneTree(work),
+      visited: [...seq],
+      note: `Симметричный обход даёт отсортированную последовательность: ${seq.join(' → ')}.`,
+      code: CODE.inorder,
+      complexity: 'O(n)'
+    });
+    return steps;
+  }
+
+  function buildHeight() {
+    const work = cloneTree(root);
+    if (!work) {
+      return [{ root: null, note: 'Высота пустого дерева = 0.', code: CODE.height, complexity: 'O(1)' }];
+    }
+    const path = longestPath(work);
+    const steps = [];
+    for (let i = 0; i < path.length; i++) {
+      steps.push({
+        root: cloneTree(work),
+        visited: path.slice(0, i),
+        current: path[i],
+        note: `Идём по самому длинному пути: ${path.slice(0, i + 1).join(' → ')} (узлов: ${i + 1}).`,
+        code: CODE.height,
+        complexity: 'O(n)'
+      });
+    }
+    steps.push({
+      root: cloneTree(work),
+      visited: [...path],
+      note: `Высота дерева = ${path.length} (число узлов на самом длинном пути: ${path.join(' → ')}).`,
+      code: CODE.height,
+      complexity: 'O(n)'
+    });
+    return steps;
+  }
+
+  function buildVariant() {
+    const work = cloneTree(root);
+    if (!work) {
+      return [{
+        root: null,
+        leftSet: new Set(),
+        rightSet: new Set(),
+        note: 'Дерево пусто: суммы 0 и 0.',
+        code: CODE.variant,
+        complexity: 'O(1)'
+      }];
+    }
+    const leftKeys = collectAll(work.left);
+    const rightKeys = collectAll(work.right);
+    const leftMult = leftKeys.filter((k) => k % 5 === 0);
+    const rightMult = rightKeys.filter((k) => k % 5 === 0);
+    const sum = (arr) => arr.reduce((acc, k) => acc + k, 0);
+    const ls = sum(leftMult);
+    const rs = sum(rightMult);
+    const leftText = leftMult.length ? leftMult.join(', ') : 'нет';
+    const rightText = rightMult.length ? rightMult.join(', ') : 'нет';
+    return [{
+      root: cloneTree(work),
+      leftSet: new Set(leftKeys),
+      rightSet: new Set(rightKeys),
+      note: `Вариант 7: слева кратные 5 — ${leftText} (сумма ${ls}); справа — ${rightText} (сумма ${rs}). Корень ${work.key} в суммы не входит.`,
+      code: CODE.variant,
+      complexity: 'O(n)'
+    }];
+  }
+
+  function buildDeleteTree() {
+    const work = cloneTree(root);
+    if (!work) {
+      return [{ root: null, note: 'Дерево уже пусто.', code: CODE.deleteTreeOnly, complexity: 'O(1)' }];
+    }
+    const keys = collectAll(work);
+    return [
+      {
+        root: cloneTree(work),
+        visited: keys,
+        note: 'Постфиксный обход: сначала левое поддерево, затем правое, в конце корень — после этого free(root).',
+        code: CODE.deleteTree,
+        complexity: 'O(n)'
+      },
+      {
+        root: null,
+        note: 'Все узлы освобождены, root = NULL. Дерево удалено.',
+        code: CODE.deleteTree,
+        complexity: 'O(n)'
+      }
+    ];
+  }
+
+  function reset(showMessage = true) {
+    runId++;
+    busy = false;
+    root = buildTree(INITIAL_KEYS);
+    setButtonsDisabled(false);
+    render({
+      root,
+      note: showMessage ? 'Исходное демо-дерево из 9 ключей. Выберите операцию — шаги алгоритма подсветятся на схеме.' : '',
+      code: CODE.overview,
+      complexity: '—'
+    });
+  }
+
+  $$('button[data-op]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (busy) return;
+      const op = btn.dataset.op;
+      if (op === 'inorder') { play(buildInorder()); return; }
+      if (op === 'height') { play(buildHeight()); return; }
+      if (op === 'variant') { play(buildVariant()); return; }
+      if (op === 'deleteTree') { play(buildDeleteTree()); return; }
+      const key = readKey();
+      if (key === null) return;
+      if (op === 'find') play(buildFind(key));
+      else if (op === 'insert') play(buildInsert(key));
+      else if (op === 'delete') play(buildDelete(key));
+    });
+  });
+
+  $$('button[data-del]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (busy) return;
+      const key = Number(btn.dataset.del);
+      els.key.value = key;
+      reset(false);
+      play(buildDelete(key));
+    });
+  });
+
+  $('#resetBtn').addEventListener('click', () => reset());
+  els.key.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      $('button[data-op="find"]').click();
+    }
+  });
+
+  const LABELS = [25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300];
+  const CHARTS = [
+    {
+      elId: 'chartRandom',
+      yMax: 20,
+      yTicks: [0, 5, 10, 15, 20],
+      series: [
+        { name: 'обычное', color: '#4f46e5', values: [8, 11, 12, 13, 15, 16, 16, 16, 16, 16, 16, 17] },
+        { name: 'рандомизированное', color: '#ea580c', values: [8.60, 10.75, 12.20, 12.95, 14.45, 14.55, 15.80, 15.85, 16.45, 16.30, 17.20, 17.75] }
+      ]
+    },
+    {
+      elId: 'chartSorted',
+      yMax: 300,
+      yTicks: [0, 50, 100, 150, 200, 250, 300],
+      series: [
+        { name: 'обычное (цепочка)', color: '#4f46e5', values: [25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300] },
+        { name: 'рандомизированное', color: '#ea580c', values: [9.00, 10.60, 12.15, 13.95, 13.75, 14.80, 15.25, 15.15, 15.65, 17.10, 17.10, 16.75] }
+      ]
+    }
+  ];
+
+  function drawChart(cfg) {
+    const svg = document.getElementById(cfg.elId);
+    if (!svg) return;
+    const W = 580;
+    const H = 270;
+    const m = { l: 46, r: 16, t: 18, b: 46 };
+    const pw = W - m.l - m.r;
+    const ph = H - m.t - m.b;
+    const x = (i) => m.l + (i / (LABELS.length - 1)) * pw;
+    const y = (v) => m.t + ph * (1 - v / cfg.yMax);
+    let s = '';
+
+    for (const tick of cfg.yTicks) {
+      const yy = y(tick);
+      s += `<line class="grid" x1="${m.l}" y1="${yy.toFixed(1)}" x2="${W - m.r}" y2="${yy.toFixed(1)}"/>`;
+      s += `<text class="axis-label" x="${m.l - 8}" y="${(yy + 3).toFixed(1)}" text-anchor="end">${tick}</text>`;
+    }
+    LABELS.forEach((n, i) => {
+      s += `<text class="axis-label" x="${x(i).toFixed(1)}" y="${H - m.b + 18}" text-anchor="middle">${n}</text>`;
+    });
+    s += `<text class="axis-title" x="${(m.l + pw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">n — число ключей</text>`;
+
+    for (const ser of cfg.series) {
+      const pts = ser.values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+      s += `<polyline points="${pts}" fill="none" stroke="${ser.color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+      ser.values.forEach((v, i) => {
+        s += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.4" fill="#fff" stroke="${ser.color}" stroke-width="2"><title>${ser.name}: n=${LABELS[i]}, высота ${v}</title></circle>`;
+      });
+    }
+
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = s;
+  }
+
+  CHARTS.forEach(drawChart);
+  reset();
+})();
+</script>
+</body>
+</html>
