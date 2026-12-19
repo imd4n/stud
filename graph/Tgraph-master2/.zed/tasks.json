@@ -22,5 +22,17 @@
     "allow_concurrent_runs": false,
     "show_summary": true,
     "show_command": false
+  },
+  {
+    "label": "Run without compiling (C)",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$ZED_WORKTREE_ROOT/.zed/build-run.ps1\" -RunOnly",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "save": "all",
+    "reveal": "always",
+    "hide": "never",
+    "use_new_terminal": true,
+    "allow_concurrent_runs": false,
+    "show_summary": true,
+    "show_command": false
   }
 ]
