@@ -3,6 +3,7 @@
  * Вариант 3: операции 1, 4, 7 и функция, которая после каждого звена
  * с заданным значением вставляет еще одно звено с таким же значением.
  */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <locale.h>
@@ -19,6 +20,7 @@ int findValue(Node* head, int value);
 void deleteList(Node** head);
 Node* createList(int n);
 void printList(Node* head);
+void printListIndef(Node* head);
 void insertEnd(Node** head, int value);
 int deleteEnd(Node** head);
 int duplicateAfterValue(Node* head, int value);
@@ -158,6 +160,22 @@ void printList(Node* head)
     }
     printf("\n");
 } // printList
+
+void printListIndef(Node* head)
+{
+    if (head == NULL)
+    {
+        printf("Список пуст.\n");
+        return;
+    }
+    printf("Список: ");
+    for (Node* p = head; p != NULL; p = p->next)  // палец идёт от головы до NULL
+    {
+        printf("%d ", p->data);        // печатаем число звена
+        if (p->next == NULL) { p = head; printf("%d ", p->data); }
+    }
+    printf("\n");
+} // printListIndef
 
 /*
  * Функция insertEnd (операция 4)
@@ -308,6 +326,7 @@ int main(void)
         printf("6 - Удаление элемента из конца (операция 7)\n");
         printf("7 - Дублирование звеньев с заданным значением (вариант 3)\n");
         printf("0 - Выход\n");
+        printf("8 - Вывести список бесконечно\n");
         printf("Выберите команду: ");
         choice = readNumber();          // прочитали номер команды
 
@@ -360,6 +379,9 @@ int main(void)
                 duplicateAfterValue(head, value);  // размножили звенья с этим числом
                 break;
             }
+            case 8:
+                printListIndef(head);        // показали все значения списка
+                break;
             case 0:
                 printf("Завершение работы.\n");
                 break;

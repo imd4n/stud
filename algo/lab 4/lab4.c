@@ -50,131 +50,151 @@ int cmpInt(const void* pa, const void* pb);
 void shuffle(int* a, int n);
 double buildHeight(const int* keys, int n, int randomized, int repeats);
 int findByChildCount(Node* root, int need, int* key);
+int readNumber(void);
+void runStage2(void);
 
 int main(void)
 {
     setlocale(LC_ALL, ".UTF-8");
 
-    srand(42); // воспроизводимость результатов экспериментов
+    setvbuf(stdout, NULL, _IONBF, 0); // вывод без задержки при перенаправлении
+    srand(42);                       // воспроизводимость результатов экспериментов
+
+    Node* root = NULL;               // дерево пока пусто
+    int choice;                      // сюда читаем номер выбранной команды
 
     printf("============================================================\n");
     printf("Лабораторная работа № 4. Бинарные деревья поиска.\n");
     printf("Вариант 7. D = [-50; 50].\n");
-    printf("============================================================\n\n");
+    printf("============================================================\n");
 
-    // ---------------- Этап 1 ----------------
-
-    printf("ЭТАП 1. Дерево из %d уникальных ключей\n\n", STAGE1_SIZE);
-
-    int* keys = generateUnique(STAGE1_SIZE, STAGE1_MIN, STAGE1_MAX);
-    printf("Случайный массив (%d элементов):\n", STAGE1_SIZE);
-    for (int i = 0; i < STAGE1_SIZE; ++i) printf("%d ", keys[i]);
-    printf("\n\n");
-
-    Node* root = NULL;
-    for (int i = 0; i < STAGE1_SIZE; ++i) root = insert(root, keys[i]);
-
-    printf("Дерево (L - левое ребро, R - правое ребро):\n");
-    printTree(root, 0, ' ');
-    printf("\n");
-
-    printf("Симметричный обход (отсортированная последовательность):\n");
-    inorder(root);
-    printf("\n\n");
-
-    printf("Высота дерева (число узлов на самом длинном пути): %d\n", height(root));
-    printf("Количество узлов: %d\n", countNodes(root));
-
-    long long leftSum = 0, rightSum = 0;
-    subtreeSums(root, &leftSum, &rightSum);
-    printf("Вариант 7: сумма кратных 5 в левом поддереве корня = %lld, "
-           "в правом поддереве корня = %lld\n\n", leftSum, rightSum);
-
-    // Вставка ключа, которого ещё нет в дереве.
-    int insertKey = STAGE1_MIN;
-    while (findNode(root, insertKey) != NULL) ++insertKey;
-    root = insert(root, insertKey);
-    printf("Вставка ключа %d: найден = %s, узлов стало %d\n",
-           insertKey, findNode(root, insertKey) != NULL ? "да" : "нет", countNodes(root));
-
-    int absentKey = insertKey;
-    while (findNode(root, absentKey) != NULL) ++absentKey;
-    printf("Поиск ключа %d: %s\n", insertKey,
-           findNode(root, insertKey) != NULL ? "найден" : "не найден");
-    printf("Поиск ключа %d: %s\n\n", absentKey,
-           findNode(root, absentKey) != NULL ? "найден" : "не найден");
-
-    // Удаление трёх случаев: лист, один ребёнок, два ребёнка.
-    const char* caseName[3] = {"лист (0 детей)", "один ребёнок", "два ребёнка"};
-    for (int children = 0; children <= 2; ++children)
+    do                               // меню крутится до тех пор, пока не введут 0
     {
-        int key;
-        if (!findByChildCount(root, children, &key))
+        printf("\n===== МЕНЮ =====\n");
+        printf("1  - Создать дерево из %d случайных ключей (этап 1)\n", STAGE1_SIZE);
+        printf("2  - Вывести дерево (L - левое ребро, R - правое ребро)\n");
+        printf("3  - Симметричный обход\n");
+        printf("4  - Высота и число узлов\n");
+        printf("5  - Вариант 7: суммы кратных 5 в поддеревьях корня\n");
+        printf("6  - Вставить ключ\n");
+        printf("7  - Найти ключ\n");
+        printf("8  - Удалить ключ\n");
+        printf("9  - Удалить всё дерево\n");
+        printf("10 - Эксперимент: высота от числа ключей (этап 2)\n");
+        printf("0  - Выход\n");
+        printf("Выберите команду: ");
+        choice = readNumber();       // прочитали номер команды
+
+        switch (choice)              // разобрали, что выбрал пользователь
         {
-            printf("Удаление (%s): узел не найден\n\n", caseName[children]);
-            continue;
+            case 1:
+            {
+                if (root != NULL)    // освобождаем старое дерево
+                {
+                    deleteTree(root);
+                    root = NULL;
+                }
+                int* keys = generateUnique(STAGE1_SIZE, STAGE1_MIN, STAGE1_MAX);
+                printf("Случайный массив (%d элементов):\n", STAGE1_SIZE);
+                for (int i = 0; i < STAGE1_SIZE; ++i) printf("%d ", keys[i]);
+                printf("\n");
+                for (int i = 0; i < STAGE1_SIZE; ++i) root = insert(root, keys[i]);
+                free(keys);
+                printf("Создано дерево из %d уникальных ключей.\n", STAGE1_SIZE);
+                break;
+            }
+            case 2:
+                if (root == NULL) printf("Дерево пусто.\n");
+                else
+                {
+                    printf("Дерево (L - левое ребро, R - правое ребро):\n");
+                    printTree(root, 0, ' ');
+                }
+                break;
+            case 3:
+                if (root == NULL) printf("Дерево пусто.\n");
+                else
+                {
+                    printf("Симметричный обход (отсортированная последовательность):\n");
+                    inorder(root);
+                    printf("\n");
+                }
+                break;
+            case 4:
+                printf("Высота дерева (число узлов на самом длинном пути): %d\n",
+                       height(root));
+                printf("Количество узлов: %d\n", countNodes(root));
+                break;
+            case 5:
+            {
+                long long leftSum = 0, rightSum = 0;
+                subtreeSums(root, &leftSum, &rightSum);
+                printf("Вариант 7: сумма кратных 5 в левом поддереве корня = %lld, "
+                       "в правом поддереве корня = %lld\n", leftSum, rightSum);
+                break;
+            }
+            case 6:
+            {
+                printf("Введите значение нового элемента: ");
+                int value = readNumber();
+                root = insert(root, value);
+                printf("Вставка ключа %d: найден = %s, узлов стало %d\n",
+                       value, findNode(root, value) != NULL ? "да" : "нет",
+                       countNodes(root));
+                break;
+            }
+            case 7:
+            {
+                printf("Введите искомое значение: ");
+                int value = readNumber();
+                printf("Поиск ключа %d: %s\n", value,
+                       findNode(root, value) != NULL ? "найден" : "не найден");
+                break;
+            }
+            case 8:
+            {
+                if (root == NULL) { printf("Дерево пусто.\n"); break; }
+                printf("Введите ключ для удаления: ");
+                int value = readNumber();
+                Node* node = findNode(root, value);
+                if (node == NULL)
+                {
+                    printf("Ключ %d не найден.\n", value);
+                    break;
+                }
+                // Определяем случай удаления до того, как узел будет освобождён.
+                int children = (node->left != NULL) + (node->right != NULL);
+                const char* caseName[3] =
+                    {"лист (0 детей)", "один ребёнок", "два ребёнка"};
+                int removed = 0;
+                root = removeNode(root, value, &removed);
+                printf("Удаление (%s): ключ %d, выполнено = %s, узлов осталось %d, "
+                       "высота %d\n", caseName[children], value,
+                       removed ? "да" : "нет", countNodes(root), height(root));
+                break;
+            }
+            case 9:
+                if (root == NULL) printf("Дерево уже пусто.\n");
+                else
+                {
+                    deleteTree(root);
+                    root = NULL;     // после освобождения памяти указатель нельзя использовать
+                    printf("Дерево удалено.\n");
+                }
+                break;
+            case 10:
+                runStage2();
+                break;
+            case 0:
+                printf("Завершение работы.\n");
+                break;
+            default:
+                printf("Неизвестная команда. Повторите ввод.\n");
+                break;
         }
-        int removed = 0;
-        root = removeNode(root, key, &removed);
-        printf("Удаление (%s): ключ %d, выполнено = %s, узлов осталось %d, "
-               "высота %d\n", caseName[children], key,
-               removed ? "да" : "нет", countNodes(root), height(root));
-        printf("Поиск удалённого ключа %d: %s\n\n", key,
-               findNode(root, key) != NULL ? "найден" : "не найден");
-    }
+    } while (choice != 0);           // пока не выбрали «выход»
 
-    deleteTree(root);
-    root = NULL; // после освобождения памяти указатель нельзя использовать
-    printf("Дерево удалено (симметричный обход после удаления: ");
-    inorder(root);
-    printf(").\n\n");
-    free(keys);
-
-    // ---------------- Этап 2 ----------------
-
-    printf("ЭТАП 2. Зависимость высоты дерева от числа ключей\n\n");
-    printf("Случайные ключи: %d уникальных значений из [1; %d].\n",
-           TOTAL_KEYS, 1000000);
-    printf("Отсортированная последовательность записана в второй массив.\n");
-    printf("Обычное дерево строится в порядке следования ключей; "
-           "рандомизированное - по случайной перестановке, "
-           "среднее по %d перестановкам.\n\n", REPEATS);
-
-    int* randomKeys = generateUnique(TOTAL_KEYS, 1, 1000000);
-    int* sortedKeys = (int*)malloc(TOTAL_KEYS * sizeof(int));
-    for (int i = 0; i < TOTAL_KEYS; ++i) sortedKeys[i] = randomKeys[i];
-    qsort(sortedKeys, TOTAL_KEYS, sizeof(int), cmpInt);
-
-    printf("Первые 25 случайных ключей:");
-    for (int i = 0; i < 25; ++i) printf(" %d", randomKeys[i]);
-    printf("\nПервые 25 отсортированных ключей:");
-    for (int i = 0; i < 25; ++i) printf(" %d", sortedKeys[i]);
-    printf("\n\n");
-
-    printf("Таблица 1 — случайная последовательность\n");
-    printf("| n | Обычное дерево | Рандомизированное дерево |\n");
-    printf("|---|----------------|--------------------------|\n");
-    for (int n = 25; n <= TOTAL_KEYS; n += 25)
-    {
-        double ordinary = buildHeight(randomKeys, n, 0, REPEATS);
-        double randomized = buildHeight(randomKeys, n, 1, REPEATS);
-        printf("| %d | %.0f | %.2f |\n", n, ordinary, randomized);
-    }
-    printf("\n");
-
-    printf("Таблица 2 — отсортированная последовательность\n");
-    printf("| n | Обычное дерево | Рандомизированное дерево |\n");
-    printf("|---|----------------|--------------------------|\n");
-    for (int n = 25; n <= TOTAL_KEYS; n += 25)
-    {
-        double ordinary = buildHeight(sortedKeys, n, 0, REPEATS);
-        double randomized = buildHeight(sortedKeys, n, 1, REPEATS);
-        printf("| %d | %.0f | %.2f |\n", n, ordinary, randomized);
-    }
-    printf("\n");
-
-    free(randomKeys);
-    free(sortedKeys);
+    if (root != NULL) deleteTree(root); // очистка памяти перед выходом
     return 0;
 } // main
 
@@ -261,7 +281,10 @@ void printTree(Node* root, int depth, char side)
 {
     if (root == NULL) return;
     printTree(root->right, depth + 1, 'R');
-    printf("%*s%c: %d\n", depth * 2, "", side, root->key);
+    if (depth == 0)
+        printf("root: %d\n", root->key);
+    else
+        printf("%*s%c: %d\n", depth * 2, "", side, root->key);
     printTree(root->left, depth + 1, 'L');
 } // printTree
 
@@ -408,3 +431,65 @@ int findByChildCount(Node* root, int need, int* key)
     if (findByChildCount(root->left, need, key)) return 1;
     return findByChildCount(root->right, need, key);
 } // findByChildCount
+
+/* Читает целое число с клавиатуры, не давая программе упасть на мусоре во вводе. */
+int readNumber(void)
+{
+    int value;
+    while (scanf("%d", &value) != 1)  // пока scanf не прочитал число (вернул не 1)
+    {
+        printf("Ошибка ввода. Введите целое число: ");
+        while (getchar() != '\n')     // чистим буфер: выкидываем мусор до Enter
+        {
+            // пропускаем некорректные символы до конца строки
+        }
+    }
+    return value;                     // вернули то число, что прочитали
+} // readNumber
+
+/* Этап 2: таблицы высоты для обычного и рандомизированного деревьев. */
+void runStage2(void)
+{
+    printf("\nЭТАП 2. Зависимость высоты дерева от числа ключей\n\n");
+    printf("Случайные ключи: %d уникальных значений из [1; %d].\n",
+           TOTAL_KEYS, 1000000);
+    printf("Обычное дерево строится в порядке следования ключей; "
+           "рандомизированное - по случайной перестановке, "
+           "среднее по %d перестановкам.\n\n", REPEATS);
+
+    int* randomKeys = generateUnique(TOTAL_KEYS, 1, 1000000);
+    int* sortedKeys = (int*)malloc(TOTAL_KEYS * sizeof(int));
+    for (int i = 0; i < TOTAL_KEYS; ++i) sortedKeys[i] = randomKeys[i];
+    qsort(sortedKeys, TOTAL_KEYS, sizeof(int), cmpInt);
+
+    printf("Первые 25 случайных ключей:");
+    for (int i = 0; i < 25; ++i) printf(" %d", randomKeys[i]);
+    printf("\nПервые 25 отсортированных ключей:");
+    for (int i = 0; i < 25; ++i) printf(" %d", sortedKeys[i]);
+    printf("\n\n");
+
+    printf("Таблица 1 — случайная последовательность\n");
+    printf("| n | Обычное дерево | Рандомизированное дерево |\n");
+    printf("|---|----------------|--------------------------|\n");
+    for (int n = 25; n <= TOTAL_KEYS; n += 25)
+    {
+        double ordinary = buildHeight(randomKeys, n, 0, REPEATS);
+        double randomized = buildHeight(randomKeys, n, 1, REPEATS);
+        printf("| %d | %.0f | %.2f |\n", n, ordinary, randomized);
+    }
+    printf("\n");
+
+    printf("Таблица 2 — отсортированная последовательность\n");
+    printf("| n | Обычное дерево | Рандомизированное дерево |\n");
+    printf("|---|----------------|--------------------------|\n");
+    for (int n = 25; n <= TOTAL_KEYS; n += 25)
+    {
+        double ordinary = buildHeight(sortedKeys, n, 0, REPEATS);
+        double randomized = buildHeight(sortedKeys, n, 1, REPEATS);
+        printf("| %d | %.0f | %.2f |\n", n, ordinary, randomized);
+    }
+    printf("\n");
+
+    free(randomKeys);
+    free(sortedKeys);
+} // runStage2
