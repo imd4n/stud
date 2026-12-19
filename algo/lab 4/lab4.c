@@ -29,6 +29,7 @@ typedef struct Node
 Node* createNode(int key);
 Node* insert(Node* root, int key);
 Node* findNode(Node* root, int key);
+Node* findNodeTrace(Node* root, int key, int* step);
 Node* removeNode(Node* root, int key, int* removed);
 void printTree(Node* root, int depth, char side);
 int height(Node* root);
@@ -147,8 +148,11 @@ int main(void)
             {
                 printf("Введите искомое значение: ");
                 int value = readNumber();
-                printf("Поиск ключа %d: %s\n", value,
-                       findNode(root, value) != NULL ? "найден" : "не найден");
+                printf("Поиск ключа %d (промежуточные значения):\n", value);
+                int step = 1;
+                Node* found = findNodeTrace(root, value, &step);
+                printf("Результат: ключ %d %s\n", value,
+                       found != NULL ? "найден" : "не найден");
                 break;
             }
             case 8:
@@ -228,6 +232,30 @@ Node* findNode(Node* root, int key)
     if (key < root->key) return findNode(root->left, key);
     return findNode(root->right, key);
 } // findNode
+
+// Поиск с выводом промежуточных значений: печатает каждый посещённый узел,
+// результат сравнения и выбранное направление. step - номер текущего шага.
+Node* findNodeTrace(Node* root, int key, int* step)
+{
+    if (root == NULL)
+    {
+        printf("  шаг %d: пустой указатель - ключ не найден\n", *step);
+        return NULL;
+    }
+    printf("  шаг %d: узел %d - ", (*step)++, root->key);
+    if (key == root->key)
+    {
+        printf("совпадение, ключ найден\n");
+        return root;
+    }
+    if (key < root->key)
+    {
+        printf("%d < %d, идём влево\n", key, root->key);
+        return findNodeTrace(root->left, key, step);
+    }
+    printf("%d > %d, идём вправо\n", key, root->key);
+    return findNodeTrace(root->right, key, step);
+} // findNodeTrace
 
 // Удаление минимального узла поддерева: его ключ возвращается через minKey.
 Node* deleteMin(Node* root, int* minKey)
