@@ -9,7 +9,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
+#include <locale.h>
 
 #define STAGE1_SIZE 22
 #define STAGE1_MIN (-50)
@@ -53,6 +53,8 @@ int findByChildCount(Node* root, int need, int* key);
 
 int main(void)
 {
+    setlocale(LC_ALL, ".UTF-8");
+
     srand(42); // воспроизводимость результатов экспериментов
 
     printf("============================================================\n");

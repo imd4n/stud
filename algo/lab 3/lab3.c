@@ -5,6 +5,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <locale.h>
 
 typedef struct Node
 {
@@ -34,15 +35,15 @@ int duplicateAfterValue(Node* head, int value);
 int readNumber(void)
 {
     int value;
-    while (scanf("%d", &value) != 1)
+    while (scanf("%d", &value) != 1)  // пока scanf не прочитал число (вернул не 1)
     {
         printf("Ошибка ввода. Введите целое число: ");
-        while (getchar() != '\n')
+        while (getchar() != '\n')     // чистим буфер: выкидываем мусор до Enter
         {
             // пропускаем некорректные символы до конца строки
         }
     }
-    return value;
+    return value;                     // вернули то число, что прочитали
 } // readNumber
 
 /*
@@ -59,12 +60,12 @@ int readNumber(void)
  */
 int findValue(Node* head, int value)
 {
-    int pos = 1;
-    for (Node* p = head; p != NULL; p = p->next, ++pos)
+    int pos = 1;                                          // нумерация с единицы
+    for (Node* p = head; p != NULL; p = p->next, ++pos)  // p — «палец», шагаем по цепочке
     {
-        if (p->data == value) return pos;
+        if (p->data == value) return pos;                 // совпало — вернули номер
     }
-    return 0;
+    return 0;                                             // дошли до NULL, не нашли
 } // findValue
 
 /*
@@ -79,14 +80,14 @@ int findValue(Node* head, int value)
  */
 void deleteList(Node** head)
 {
-    Node* p = *head;
-    while (p != NULL)
+    Node* p = *head;              // палец встал на первое звено
+    while (p != NULL)             // пока под пальцем есть звено
     {
         Node* next = p->next; // сохраняем адрес следующего звена
-        free(p);
-        p = next;
+        free(p);              // освободили текущее: читать p->next теперь нельзя
+        p = next;             // шагнули на заранее запомненное звено
     }
-    *head = NULL;
+    *head = NULL;             // в main теперь пусто, а не адрес освобождённой памяти
     printf("Список удален.\n");
 } // deleteList
 
@@ -103,13 +104,13 @@ void deleteList(Node** head)
  */
 Node* createList(int n)
 {
-    Node* head = NULL;
-    Node* tail = NULL;
+    Node* head = NULL;   // головы пока нет — список пуст
+    Node* tail = NULL;   // tail — последнее звено, чтобы цеплять новые в конец
 
-    for (int i = 0; i < n; ++i)
+    for (int i = 0; i < n; ++i)  // создаём ровно n звеньев
     {
         int value;
-        for (;;)
+        for (;;)                 // повторяем ввод, пока значение не окажется новым
         {
             printf("Элемент %d: ", i + 1);
             value = readNumber();
@@ -117,21 +118,21 @@ Node* createList(int n)
             printf("Это значение уже есть в списке. Введите другое.\n");
         }
 
-        Node* node = (Node*)malloc(sizeof(Node));
+        Node* node = (Node*)malloc(sizeof(Node));  // выделили память под звено
         if (node == NULL)
         {
             printf("Ошибка выделения памяти.\n");
-            deleteList(&head);
+            deleteList(&head);                      // кончилась память — убираем сделанное
             return NULL;
         }
-        node->data = value;
-        node->next = NULL;
+        node->data = value;                         // записали число в звено
+        node->next = NULL;                          // новый хвост пока никуда не ссылается
 
         if (head == NULL) head = node; // первое звено
         else tail->next = node;        // присоединение к концу
-        tail = node;
+        tail = node;                   // новое звено теперь стало хвостом
     }
-    return head;
+    return head;                       // вернули адрес головы списка
 } // createList
 
 /*
@@ -151,9 +152,9 @@ void printList(Node* head)
         return;
     }
     printf("Список: ");
-    for (Node* p = head; p != NULL; p = p->next)
+    for (Node* p = head; p != NULL; p = p->next)  // палец идёт от головы до NULL
     {
-        printf("%d ", p->data);
+        printf("%d ", p->data);                    // печатаем число звена
     }
     printf("\n");
 } // printList
@@ -171,20 +172,20 @@ void printList(Node* head)
  */
 void insertEnd(Node** head, int value)
 {
-    if (findValue(*head, value) != 0)
+    if (findValue(*head, value) != 0)          // такое число уже есть — дубликат не пускаем
     {
         printf("Значение %d уже есть в списке, вставка отменена.\n", value);
         return;
     }
 
-    Node* node = (Node*)malloc(sizeof(Node));
+    Node* node = (Node*)malloc(sizeof(Node));   // выделили память под новое звено
     if (node == NULL)
     {
         printf("Ошибка выделения памяти.\n");
         return;
     }
-    node->data = value;
-    node->next = NULL;
+    node->data = value;                         // записали число
+    node->next = NULL;                          // новое звено пока висит одно
 
     if (*head == NULL)
     {
@@ -192,9 +193,9 @@ void insertEnd(Node** head, int value)
     }
     else
     {
-        Node* p = *head;
+        Node* p = *head;                          // палец на голове
         while (p->next != NULL) p = p->next; // поиск последнего звена
-        p->next = node;
+        p->next = node;                           // последний теперь ссылается на новое
     }
     printf("Элемент %d добавлен в конец списка.\n", value);
 } // insertEnd
@@ -217,21 +218,21 @@ int deleteEnd(Node** head)
         return 0;
     }
 
-    Node* p = *head;
-    if (p->next == NULL)
+    Node* p = *head;                              // палец на голове
+    if (p->next == NULL)                          // звено одно — оно же и последнее
     {
         *head = NULL; // в списке было одно звено
     }
     else
     {
         while (p->next->next != NULL) p = p->next; // предпоследнее звено
-        Node* last = p->next;
-        p->next = NULL;
-        p = last;
+        Node* last = p->next;   // сохранили адрес последнего звена
+        p->next = NULL;         // у предпоследнего обнулили next — он стал хвостом
+        p = last;               // палец перешёл на звено, которое удаляем
     }
 
-    int value = p->data;
-    free(p);
+    int value = p->data;        // запомнили число для сообщения
+    free(p);                    // освободили память удаляемого звена
     printf("Удален последний элемент: %d\n", value);
     return 1;
 } // deleteEnd
@@ -250,28 +251,28 @@ int deleteEnd(Node** head)
  */
 int duplicateAfterValue(Node* head, int value)
 {
-    int count = 0;
-    Node* p = head;
+    int count = 0;              // счётчик вставленных копий
+    Node* p = head;             // палец на голове списка
 
-    while (p != NULL)
+    while (p != NULL)           // идём, пока под пальцем есть звено
     {
-        if (p->data == value)
+        if (p->data == value)   // нашли звено с нужным числом
         {
-            Node* copy = (Node*)malloc(sizeof(Node));
+            Node* copy = (Node*)malloc(sizeof(Node));  // выделили память под копию
             if (copy == NULL)
             {
                 printf("Ошибка выделения памяти.\n");
                 break;
             }
-            copy->data = value;
-            copy->next = p->next;
-            p->next = copy;
-            ++count;
+            copy->data = value;      // копия хранит то же число
+            copy->next = p->next;    // сначала копия цепляется к старому хвосту
+            p->next = copy;          // потом оригинал цепляется к копии
+            ++count;                 // ещё одна вставка
             p = copy->next; // не обрабатываем только что вставленную копию
         }
         else
         {
-            p = p->next;
+            p = p->next;             // не совпало — просто шагнули дальше
         }
     }
     printf("Вставлено звеньев со значением %d: %d\n", value, count);
@@ -289,12 +290,14 @@ int duplicateAfterValue(Node* head, int value)
  */
 int main(void)
 {
-    Node* head = NULL;
-    int choice;
+    setlocale(LC_ALL, ".UTF-8");        // чтобы русский текст печатался правильно
+
+    Node* head = NULL;                  // головы пока нет — список пуст
+    int choice;                         // сюда читаем номер выбранной команды
 
     setvbuf(stdout, NULL, _IONBF, 0); // вывод без задержки при перенаправлении
 
-    do
+    do                                  // меню крутится до тех пор, пока не введут 0
     {
         printf("\n===== МЕНЮ =====\n");
         printf("1 - Создать список\n");
@@ -306,9 +309,9 @@ int main(void)
         printf("7 - Дублирование звеньев с заданным значением (вариант 3)\n");
         printf("0 - Выход\n");
         printf("Выберите команду: ");
-        choice = readNumber();
+        choice = readNumber();          // прочитали номер команды
 
-        switch (choice)
+        switch (choice)                 // разобрали, что выбрал пользователь
         {
             case 1:
             {
@@ -320,22 +323,22 @@ int main(void)
                     printf("Число элементов должно быть положительным.\n");
                     break;
                 }
-                head = createList(n);
+                head = createList(n);   // построили новый список из n звеньев
                 printf("Создан список из %d элементов.\n", n);
                 break;
             }
             case 2:
-                printList(head);
+                printList(head);        // показали все значения списка
                 break;
             case 3:
                 if (head == NULL) printf("Список уже пуст.\n");
-                else deleteList(&head);
+                else deleteList(&head); // удалили весь список
                 break;
             case 4:
             {
                 printf("Введите искомое значение: ");
                 int value = readNumber();
-                int pos = findValue(head, value);
+                int pos = findValue(head, value);  // поиск позиции значения
                 if (pos == 0) printf("Элемент %d не найден.\n", value);
                 else printf("Элемент %d найден на позиции %d.\n", value, pos);
                 break;
@@ -344,17 +347,17 @@ int main(void)
             {
                 printf("Введите значение нового элемента: ");
                 int value = readNumber();
-                insertEnd(&head, value);
+                insertEnd(&head, value);           // добавили в конец
                 break;
             }
             case 6:
-                deleteEnd(&head);
+                deleteEnd(&head);                  // удалили последнее звено
                 break;
             case 7:
             {
                 printf("Введите значение для дублирования: ");
                 int value = readNumber();
-                duplicateAfterValue(head, value);
+                duplicateAfterValue(head, value);  // размножили звенья с этим числом
                 break;
             }
             case 0:
@@ -364,7 +367,7 @@ int main(void)
                 printf("Неизвестная команда. Повторите ввод.\n");
                 break;
         }
-    } while (choice != 0);
+    } while (choice != 0);              // пока не выбрали «выход»
 
     if (head != NULL) deleteList(&head); // очистка памяти перед выходом
     return 0;

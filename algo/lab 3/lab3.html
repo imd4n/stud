@@ -214,6 +214,104 @@
   </div>
 
   <section class="card">
+    <h2>duplicateAfterValue — объясняем на пальцах</h2>
+    <p class="hint">Представьте цепочку людей: у каждого в руке записка с числом (<code>data</code>) и адрес следующего (<code>next</code>). Наш «палец» <code>p</code> перебирает звенья. Как только число совпало с <code>value</code>, мы ставим после него близнеца и сразу перепрыгиваем через него — иначе начнём копировать саму копию и зациклимся.</p>
+
+    <div class="grid">
+      <div class="small-card accent-blue">
+        <h3>Шаг 1. Идём по цепочке</h3>
+        <p class="hint">Список <code>4 → 7 → 3 → 7 → NULL</code>, ищем <code>value = 7</code>. Палец <code>p</code> стоит на «4» — не подходит, шагаем дальше. Здесь и ниже <code>next</code> — это стрелка к следующему звену.</p>
+        <div class="mini-diagram">
+          <span class="mini-node" style="border-color:var(--blue)"><b style="background:#eff6ff;color:#2563eb">4</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node"><b>7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node"><b>3</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node"><b>7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="null">NULL</span>
+        </div>
+      </div>
+
+      <div class="small-card accent-green">
+        <h3>Шаг 2. Совпадение! Готовим близнеца</h3>
+        <p class="hint"><code>p-&gt;data == 7</code>. Выделяем память под новое звено <code>copy</code> и кладём туда то же число 7. Пока оно «в воздухе» — ни к чему не привязано.</p>
+        <div class="mini-diagram">
+          <span class="mini-node"><b>4</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node" style="border-color:var(--green)"><b style="background:#dcfce7;color:#15803d">7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node"><b>3</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node"><b>7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="null">NULL</span>
+          <span style="margin-left:10px;color:var(--muted)">плюс</span>
+          <span class="mini-node" style="border-color:var(--amber)"><b style="background:#fef3c7;color:#b45309">7</b><span>next</span></span>
+        </div>
+      </div>
+
+      <div class="small-card accent-green">
+        <h3>Шаг 3. Перевязываем стрелки (главное!)</h3>
+        <p class="hint">Две операции в строгом порядке: сначала <code>copy-&gt;next = p-&gt;next</code> (копия цепляется к «3»), потом <code>p-&gt;next = copy</code> (оригинал цепляется к копии). Если перепутать — получится петля на себя.</p>
+        <div class="mini-diagram">
+          <span class="mini-node" style="border-color:var(--green)"><b style="background:#dcfce7;color:#15803d">7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node" style="border-color:var(--amber)"><b style="background:#fef3c7;color:#b45309">7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node"><b>3</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node"><b>7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="null">NULL</span>
+        </div>
+      </div>
+
+      <div class="small-card accent-amber">
+        <h3>Шаг 4. Перепрыгиваем через копию</h3>
+        <p class="hint"><code>p = copy-&gt;next</code> — палец сразу встаёт на «3», а не на свежую копию. Иначе копия тоже «совпала бы» и мы вставили бы ещё одну, потом ещё… бесконечно. Поэтому копию не трогаем.</p>
+        <div class="mini-diagram">
+          <span class="mini-node"><b>7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node" style="border-color:var(--amber)"><b style="background:#fef3c7;color:#b45309">7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node" style="border-color:var(--blue)"><b style="background:#eff6ff;color:#2563eb">3</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node"><b>7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="null">NULL</span>
+        </div>
+      </div>
+
+      <div class="small-card accent-blue">
+        <h3>Шаг 5. Дошли до второго «7» — повторяем</h3>
+        <p class="hint">«3» не подходит, идём дальше. Второй <code>7</code> снова совпал — вставляем ещё одну копию и опять перепрыгиваем через неё. Дальше <code>NULL</code> — конец, выходим из цикла.</p>
+      </div>
+
+      <div class="small-card accent-green">
+        <h3>Итог: вставлено 2 звена</h3>
+        <p class="hint">Каждый «7» теперь идёт парой. Функция вернёт <code>count = 2</code>.</p>
+        <div class="mini-diagram">
+          <span class="mini-node"><b>4</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node" style="border-color:var(--green)"><b style="background:#dcfce7;color:#15803d">7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node" style="border-color:var(--green)"><b style="background:#dcfce7;color:#15803d">7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node"><b>3</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node" style="border-color:var(--green)"><b style="background:#dcfce7;color:#15803d">7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="mini-node" style="border-color:var(--green)"><b style="background:#dcfce7;color:#15803d">7</b><span>next</span></span>
+          <span class="arrow">→</span>
+          <span class="null">NULL</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
     <h2>Сложность операций</h2>
     <div class="table-wrap">
       <table>
