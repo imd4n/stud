@@ -15,8 +15,8 @@ public:
   Rockets(int _x, int _y);
   ~Rockets() = default;
 
-  virtual void show();
-  virtual void hide();
+  void show() override;
+  void hide() override;
 
   int getWidth();
   int getHeight();

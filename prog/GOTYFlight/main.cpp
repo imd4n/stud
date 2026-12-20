@@ -24,6 +24,7 @@
 #include "./planes/BrokenPlane.h"
 #include "./planes/MagicPlane.h"
 #include "./planes/Plane.h"
+#include "./towers/CrystalTower.h"
 #include "./towers/MagicTower.h"
 #include "./towers/Tower.h"
 #include "gameSettings.h"
@@ -141,12 +142,15 @@ int randomGap(int houseWidth) {
 void initializeTowers() {
   int x = playAreaRight + 80;
   for (int i = 0; i < TOWERS_NUM; i++) {
-    switch (rand() % 3) {
+    switch (rand() % 4) {
     case 0:
       towers[i] = new Tower(x, playAreaBottom);
       break;
     case 1:
       towers[i] = new MagicTower(x, playAreaBottom);
+      break;
+    case 2:
+      towers[i] = new CrystalTower(x, playAreaBottom);
       break;
     default:
       towers[i] = new SmallTower(x, playAreaBottom);
@@ -177,9 +181,9 @@ void recycleTower(int index) {
 
 // --------------------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---------------------
 
-// Хитбоксы в базовых классах заданы «на вырост»: у башни он на 50 px выше
-// нарисованного корпуса, у самолёта — для неповёрнутого спрайта. Считаем
-// хитбоксы по тому, что реально видно на экране, и чуть увеличиваем запас.
+// В классах хитбокс задан для неповёрнутого спрайта (у башни — по корпусу,
+// у самолёта — по исходному рисунку до поворота). Экранные хитбоксы считаем
+// здесь по тому, что реально видно после поворота и с небольшим запасом.
 struct HitBox {
   int left, top, right, bottom;
 };
@@ -199,10 +203,10 @@ HitBox planeHitBox(Plane *p) {
   return {centerX - halfW, centerY - halfH, centerX + halfW, centerY + halfH};
 }
 
-// Корпус обычной башни рисуется от y-400 до y, магической — от y-450.
-// Тонкие шпиль и кристалл в хитбокс не включаем.
+// Корпус обычной башни рисуется от y-400 до y, магической и хрустальной —
+// от y-450. Тонкие шпиль и кристалл в хитбокс не включаем.
 HitBox towerHitBox(Tower *t) {
-  const bool magic = (t->getID() == 1);
+  const bool magic = (t->getID() == 1 || t->getID() == 3);
   const int bodyWidth = magic ? 100 : 80;
   const int bodyHeight = magic ? 450 : 400;
   return {t->getX(), t->getY() - bodyHeight, t->getX() + bodyWidth, t->getY()};
@@ -282,16 +286,16 @@ void drawHUD(HDC context, int flights, bool crashed, bool magic) {
   SetTextColor(context, RGB(255, 255, 255));
 
   char buf[128];
-  sprintf(buf, "FLIGHTS OVER: %d", flights);
+  snprintf(buf, sizeof(buf), "FLIGHTS OVER: %d", flights);
   TextOut(context, 10, 10, buf, strlen(buf));
 
   if (magic) {
-    sprintf(buf, "MAGIC! x2 POINTS - IMMORTAL");
+    snprintf(buf, sizeof(buf), "MAGIC! x2 POINTS - IMMORTAL");
     TextOut(context, 10, 40, buf, strlen(buf));
   }
 
   if (crashed) {
-    sprintf(buf, "CRASHED - ESC TO EXIT");
+    snprintf(buf, sizeof(buf), "CRASHED - ESC TO EXIT");
     TextOut(context, 10, 70, buf, strlen(buf));
   }
 }

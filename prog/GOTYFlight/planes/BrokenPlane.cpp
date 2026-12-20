@@ -1,5 +1,5 @@
 #include "BrokenPlane.h"
-#include <wingdi.h>
+#include <windows.h>
 
 extern HDC hdc;
 

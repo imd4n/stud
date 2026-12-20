@@ -1,2 +1,2 @@
-build-win/
-output/
+# Zed build output (F5 task)
+/build/

@@ -1,27 +1,40 @@
-# Подготовка к защите лабораторной работы — GOTYFlight
+# Подготовка к защите курсовой работы — GOTYFlight
 
-Шпаргалка составлена по **фактическому состоянию кода** в этой папке. Если на
-защите нужно объяснить concept, сначала скажи определение, сразу покажи пример
-из нашего проекта и закончи «зачем именно так сделано».
+Шпаргалка составлена по **фактическому состоянию кода** в этой папке на
+21.12.2026. Если на защите нужно объяснить concept: сначала скажи определение,
+сразу покажи пример из нашего проекта и закончи «зачем именно так сделано».
+
+Дополнительно в папке лежит `REVIEW.md` — журнал сверки с работами
+одногруппников и чеклист внесённых правок. Этот файл — расширенная версия
+технической подготовки: здесь собрано всё, что нужно знать про архитектуру,
+решения, компромиссы и подводные камни.
 
 ---
 
 ## 0. Ответ за 30 секунд (выучить первым)
 
-> Это игра-сайдскроллер: самолёт висит на месте и прыгает над домами, которые
-> едут справа налево. Классическая ООП-иерархия: `Location → Point → Plane →
-> MagicPlane/BrokenPlane` и `Point → Tower → MagicTower/SmallTower`, плюс
-> отдельные `Rockets` и `StarBonus`. Базовый `Location` хранит координаты,
-> `Point` добавляет абстрактные `show()/hide()` и `moveTo()`, `Plane` и `Tower`
-> реализуют отрисовку и хитбокс. У самолётов есть интерфейс `IPlane` с тремя
-> чисто виртуальными методами. Все объекты лежат в массивах указателей на
-> базовые типы, поэтому вызовы `show()`/`hide()`/`getID()` идут через виртуальную
-> таблицу — это и есть динамический полиморфизм. Доступ к полям ограничен:
-> данные private/protected, изменение — через сеттеры, чтение — через геттеры.
+> Это игра-сайдскроллер: самолёт висит на месте и прыгает над башнями, которые
+> едут справа налево. Классическая ООП-иерархия с двумя ветвями от `Point`:
+> иерархия самолётов `Location → Point → Plane → MagicPlane/BrokenPlane`
+> (и `FlappyPlane` в `main.cpp`) и иерархия препятствий
+> `Location → Point → Tower → MagicTower → CrystalTower`, рядом `SmallTower`.
+> Плюс отдельные `Rockets` и `StarBonus` — тоже потомки `Point`.
+> Базовый `Location` хранит координаты `x, y`, `Point` добавляет чисто
+> виртуальные `show()/hide()` и готовый `moveTo()`, `Plane` и `Tower` реализуют
+> отрисовку и хитбокс. У самолётов есть интерфейс `IPlane` с тремя чисто
+> виртуальными методами (`fuselage`, `wings`, `hvost`), подключённый через
+> множественное наследование `Plane : public Point, public IPlane`. Башни
+> четырёх типов (`Tower`, `MagicTower`, `SmallTower`, `CrystalTower`) хранятся
+> в массиве указателей `Tower* towers[]`; вызовы `show()`, `hide()`, `getID()`
+> идут через виртуальную таблицу — это динамический полиморфизм. Есть и явная
+> вертикальная цепочка: `Tower → MagicTower → CrystalTower`. Доступ к полям
+> ограничен: данные `private/protected`, изменение — через сеттеры, чтение —
+> через геттеры. Сборка — прямой вызов `g++` из `.zed/build-run.ps1` без
+> CMake/Ninja.
 
 ---
 
-## 1. Структура проекта
+## 1. Структура проекта и сборка
 
 ```
 GOTYFlight/
@@ -29,55 +42,170 @@ GOTYFlight/
 ├── gameSettings.h        # FPS, размер окна/поля, число домов, длительность магии
 ├── base/
 │   ├── Location.h/.cpp   # координаты x,y + геттеры/сеттеры
-│   └── Point.h/.cpp      # абстрактная точка: show/hide/moveTo
+│   └── Point.h/.cpp      # абстрактная точка: show/hide=0, moveTo()
 ├── objects/
 │   ├── Rockets.h/.cpp    # вражеская ракета
-│   └── StarBonus.h       # звёздочка-бонус (реализация прямо в заголовке)
+│   └── StarBonus.h/.cpp  # звёздочка-бонус (конструктор в .h, методы в .cpp)
 ├── planes/
-│   ├── Plane.h/.cpp      # базовый самолёт + интерфейс IPlane
+│   ├── IPlane.h          # интерфейс самолёта (отдельный файл)
+│   ├── Plane.h/.cpp      # базовый самолёт (реализует show/hide и части IPlane)
 │   ├── MagicPlane.h/.cpp # магический самолёт (время бессмертия)
 │   └── BrokenPlane.h/.cpp# обломки после удара
 ├── towers/
 │   ├── Tower.h/.cpp      # обычный дом + SmallTower в том же файле
-│   └── MagicTower.h/.cpp # магический дом
-├── cmake/                # CMakeLists.txt, toolchain.cmake
-└── .zed/                 # F5 = собрать и запустить, Alt+F6 = только собрать
+│   ├── MagicTower.h/.cpp # магический дом
+│   └── CrystalTower.h/.cpp # хрустальная башня (наследник MagicTower)
+├── .zed/                 # F5 = собрать/запустить, Alt+F6 = только собрать
+├── build/                # результат сборки (GOTYFlight.exe), в .gitignore
+├── report_assets/        # картинки отчёта (UML, скриншоты, логотип)
+├── Курсовая GOTYFlight.docx # готовая пояснительная записка
+├── README.md             # краткое описание и сборка
+├── REVIEW.md             # сверка с одногруппниками + чеклист правок
+└── defend.md             # этот файл
 ```
 
-CMake собирает **9 .cpp-файлов**: `main.cpp`, `Location.cpp`, `Point.cpp`,
-`Plane.cpp`, `MagicPlane.cpp`, `BrokenPlane.cpp`, `Rockets.cpp`, `Tower.cpp`,
-`MagicTower.cpp`. Заголовки доступны через `include_directories(../base ../objects
-../planes ../towers)`. Бинарник — `output/GOTYFlight.exe`, линковка статическая.
-Генератор Ninja выбран, потому что Makefiles плохо работают с кириллическим
-путём проекта.
+### Сборка
+
+CMake и Ninja **не используются** — папка `cmake/` удалена. По образцу
+`graph/Tgraph-master2/.zed/` сборка сделана прямым вызовом `g++` из
+`.zed/build-run.ps1`:
+
+```powershell
+g++ -std=c++17 -O2 -g -Wall -Wextra ^
+  -I base -I objects -I planes -I towers ^
+  main.cpp base\Location.cpp base\Point.cpp ^
+  planes\Plane.cpp planes\MagicPlane.cpp planes\BrokenPlane.cpp ^
+  objects\Rockets.cpp objects\StarBonus.cpp ^
+  towers\Tower.cpp towers\MagicTower.cpp towers\CrystalTower.cpp ^
+  -o build\GOTYFlight.exe -lgdi32 -luser32
+```
+
+- Компилируются **11 `.cpp`-файлов**; заголовки ищутся через `-I base objects
+  planes towers`; результат — `build/GOTYFlight.exe`.
+- Линковка с GDI и user32 теперь **явная**: `-lgdi32 -luser32`. Раньше в CMake
+  её не было, и сборка без неё падала на `undefined reference` ко всем
+  GDI-функциям — исправлено самой сменой сборки.
+- Скрипт сам добавляет `%USERPROFILE%\gcc\bin` в `PATH`, если `g++` не найден.
+- **F5** (`Compile & Run (C)`): если exe существует и он новее всех `.cpp`,
+  `.h` и `gameSettings.h` — компиляция пропускается
+  (`==> Up to date, skipping compile`) и игра запускается сразу. Если исходники
+  менялись — пересобирает.
+- **Alt+F6** (`Compile only (C)`): принудительная сборка без запуска.
+- **Run only (C)**: запускает готовый exe вообще без проверки исходников и без
+  `g++`; если exe нет — красное сообщение с подсказкой сначала собрать.
+
+### Важный технический эпизод: `windows.h` вместо `wingdi.h`
+
+После чистки `base/Point.h` из него убрали лишний `#include <winsock.h>`.
+После этого спрайтовые `.cpp` перестали собираться: раньше базовые типы Windows
+(`POINT`, `HDC`, `RGB`, `MoveToEx` и т.п.) приходили к ним **транзитивно** через
+`winsock.h`, а `#include <wingdi.h>` сам по себе не подтягивает `windef.h` и
+базовые типы. Исправление: каждый спрайтовый `.cpp` теперь явно включает
+`<windows.h>` (`Plane.cpp`, `MagicPlane.cpp`, `BrokenPlane.cpp`, `Tower.cpp`,
+`MagicTower.cpp`, `CrystalTower.cpp`, `Rockets.cpp`, `StarBonus.cpp`).
+Мораль для защиты: «включай то, что используешь, не полагайся на транзитивные
+include».
 
 ---
 
 ## 2. Иерархия классов (схема)
 
 ```
-Location                      (конкретный класс, данные x/y, виртуальный ~)
-└── Point                     (АБСТРАКТНЫЙ: show() = 0, hide() = 0)
-    ├── Plane                 (реализует show/hide + интерфейс IPlane)
+Location                      (конкретный класс, protected x/y, виртуальный ~)
+└── Point                     (АБСТРАКТНЫЙ: show() = 0, hide() = 0, moveTo())
+    ├── Plane                 (show/hide + множественное наследование IPlane)
     │   ├── FlappyPlane       (объявлен в main.cpp — физика прыжка)
     │   ├── MagicPlane        (переопределяет fuselage/wings/hvost)
     │   └── BrokenPlane       (переопределяет fuselage/wings/hvost)
-    ├── Tower                 (реализует show/hide, есть виртуальный getID())
-    │   ├── SmallTower        (переопределяет show())
-    │   └── MagicTower        (переопределяет show() и hide())
-    ├── Rockets               (реализует show/hide)
-    └── StarBonus             (реализует show/hide прямо в .h)
+    ├── Tower                 (show/hide, виртуальный getID() → 0)
+    │   ├── SmallTower        (show(), hide(), getID() → 2)
+    │   └── MagicTower        (show(), hide(), getID() → 1)
+    │       └── CrystalTower  (show(), hide(), getID() → 3; выше кристалл)
+    ├── Rockets               (show/hide, прямоугольный спрайт)
+    └── StarBonus             (show/hide, жёлтый ромб)
 
-IPlane  (ИНТЕРФЕЙС: fuselage() = 0, wings() = 0, hvost() = 0)
+IPlane  (ИНТЕРФЕЙС: fuselage() = 0, wings() = 0, hvost() = 0, virtual ~)
 └── Plane  (множественное наследование: Point + IPlane)
 ```
 
-Обрати внимание: `Location` — **не абстрактный** (в нём нет чисто виртуальных
-методов), а `Point` — уже абстрактный.
+- `Location` — **не абстрактный** (нет чисто виртуальных методов), `Point` —
+  уже абстрактный, `Plane` и `Tower` — конкретные.
+- **Веерное наследование**: от `Point` расходятся `Plane`, `Tower`, `Rockets`,
+  `StarBonus`; от `Plane` — `FlappyPlane`, `MagicPlane`, `BrokenPlane`; от
+  `Tower` — `SmallTower`, `MagicTower`.
+- **Вертикальное наследование** внутри игровых объектов:
+  `Tower → MagicTower → CrystalTower` (глубина 3 уровня внутри ветви башен),
+  а также `Location → Point → Plane → FlappyPlane`.
+- `CrystalTower` добавлен специально, чтобы вертикальная ветвь была явной
+  (см. §3 и §12.1), а не только общей цепочкой `Location → Point → ...`.
 
 ---
 
-## 3. Наследование (наследственность)
+## 3. Соответствие заданию и сверка с одногруппниками
+
+Задание (из пояснительной записки одногруппницы):
+
+1. Организация наследования (открытые / закрытые / защищённые поля и методы).
+2. Интерфейс **и** абстрактный базовый класс, множественное наследование
+   (чистые виртуальные функции), обоснование, почему функция там или там.
+3. Наследование веерное **и** вертикальное — разные иерархии.
+4. Динамический полиморфизм: вызов виртуальных функций наследников через
+   указатель базового класса.
+
+Как устроено у одногруппников:
+
+- **`prog/last`** (аквариум, рыба ест водоросли): Qt-проект `.pro`;
+  `Location → Point`; АБК `AbstractAlgae` с чистыми `DrawStem/DrawBlade` и
+  готовым `Next()`; интерфейс `IFish` в отдельном `ifish.h` с
+  `virtual ~IFish() = default`; `Fish : public Point, public IFish`;
+  веер: `Fish → BeautifulFish/FishWithDifFin/FishWithDifTail`,
+  `AbstractAlgae → RegularAlgae/WideAlgae/FlowerAlgae`; вертикаль:
+  `BeautifulFish → GoldenFish`, `FishWithDifTail → FishWithoutFins`,
+  `RegularAlgae → BubbleAlgae`; эволюция рыбы — через фабрику
+  `CreateFishByType(int)` в `main.cpp`.
+- **«Курсовая прога.docx»** (игра «Телевизор»): `Location → Point`;
+  интерфейс `ITV` в отдельном `ITV.h` с `virtual ~ITV() {}`; АБК `JugABC`
+  с чистыми `Show/Hide/GetMinX..GetMaxY`; `TV : public Point, public ITV`;
+  веер `TV → TVSmoke/TVSmile`, `Jug → JugWater/JugMagic`; вертикаль
+  `TV → TVLcd → TVSuperScreen`; `GetType()` переопределён в каждом классе
+  (0..4), хитбоксы-границы виртуальные.
+
+Что было в GOTYFlight изначально и что добавлено при сверке:
+
+| Пункт | Было | Стало |
+|---|---|---|
+| АБК | `Point`: `show()=0, hide()=0` + готовый `moveTo()` | оставлено, это сильный аргумент «почему АБК» |
+| Интерфейс | `IPlane` внутри `Plane.h`, без виртуального деструктора | вынесен в `planes/IPlane.h`, добавлен `virtual ~IPlane() = default` |
+| Множественное наследование | `Plane : public Point, public IPlane` | оставлено |
+| Веер | `Plane → MagicPlane/BrokenPlane/FlappyPlane`, `Tower → MagicTower/SmallTower`, `Point → Rockets/StarBonus` | оставлено |
+| Вертикаль в игре | не было: все игровые классы — прямые потомки `Plane`/`Tower` | добавлен `CrystalTower : public MagicTower` |
+| Виртуальный `getID()` | объявлен в `Tower`, но никто не переопределял — ID писался в поле в конструкторах | `MagicTower` → 1, `SmallTower` → 2, `CrystalTower` → 3 через `override` |
+| Скрытый баг | `SmallTower::show()` рисует упрощённый дом, а `hide()` наследовался от `Tower` и стирал полный | реализован `SmallTower::hide()` по своему контуру |
+| Сборка | CMake + Ninja, без явной линковки GDI | прямой `g++`, `-lgdi32 -luser32`, F5 с пропуском компиляции, `Run only` |
+| Хитбокс башен | конструкторы ставили 100×450 всем типам, а рисовалось 80×400 / 100×450 | конструкторы выровнены: `Tower`/`SmallTower` 80×400, `MagicTower`/`CrystalTower` 100×450 |
+| `Point.h` | лишний `#include <winsock.h>` | убран, спрайтовые `.cpp` явно включают `<windows.h>` |
+| `StarBonus` | всё inline в `.h`, был мёртвый `moveDown()` | вынесен в `StarBonus.h/.cpp`, `moveDown` удалён, добавлен include guard |
+| `MagicPlane.h`/`BrokenPlane.h` | пустые `private:`, комментарии-заглушки, закомментированные геттеры | почищены |
+| `MagicPlane.cpp` | 2 закомментированных `Ellipse` | удалены |
+| `Rockets.h` | `show()/hide()` без `override` | добавлен `override` |
+| HUD | `sprintf` | `snprintf(buf, sizeof(buf), ...)` |
+| `defend.md` | было «30 мс при 60 FPS» | исправлено на 16 мс |
+
+Чего сознательно **не** делали (и почему):
+
+- не переименовывали методы в стиль `GetX/Show` — внутри проекта всё
+  единообразно в camelCase/lowerCamel; массовое переименование ломает код ради
+  косметики;
+- не меняли `Location::x/y` с `protected` на `private` — потомки рисуют прямо
+  через `x/y`, это осознанный компромисс (см. §5);
+- не добавляли юнит-тесты на Win32/GDI без отдельной инфраструктуры — проверка
+  ручным сценарием и сборкой с `-Wall -Wextra`;
+- не выносили `FlappyPlane` из `main.cpp` — физика прыжка относится к правилам
+  игры, а не к спрайту; это пример расширения через наследование.
+
+---
+
+## 4. Наследование (наследственность)
 
 **Определение:** механизм, при котором класс перенимает поля и методы базового
 класса и может добавлять свои. Пишется `class Derived : public Base`.
@@ -85,19 +213,24 @@ IPlane  (ИНТЕРФЕЙС: fuselage() = 0, wings() = 0, hvost() = 0)
 Наши примеры:
 
 ```cpp
-class Point : public Location { ... };          // Point — это Location + отрисовка
+class Point : public Location { ... };             // Point — это Location + точка
 class Plane : public Point, public IPlane { ... }; // сразу два предка
-class MagicPlane : public Plane { ... };        // «самолёт с другой картинкой»
+class MagicPlane : public Plane { ... };           // «самолёт с другой картинкой»
+class MagicTower : public Tower { ... };           // магический дом
+class CrystalTower : public MagicTower { ... };    // вертикальная цепочка башен
+class Rockets : public Point { ... };              // ракета — тоже точка
 ```
 
-- `public`-наследование сохраняет relationship **is-a**: `MagicPlane` — это
-  `Plane`, поэтому указатель `Plane*` может на него указывать.
+- `public`-наследование сохраняет отношение **is-a**: `MagicPlane` — это
+  `Plane`, поэтому указатель `Plane*` может на него указывать; `CrystalTower`
+  — это `MagicTower`, поэтому работает `MagicTower*` и `Tower*`.
 - Конструктор производного класса **обязан** вызвать конструктор базы в списке
   инициализации:
 
 ```cpp
 Point::Point(int _x, int _y) : Location(_x, _y) {}
 FlappyPlane(int x, int y) : Plane(x, y), preciseY(y), velocityY(0.0) {}
+CrystalTower::CrystalTower(int _x, int _y) : MagicTower(_x, _y) {}
 ```
 
   Порядок вызова: сначала `Location`, потом `Point`, потом `Plane`, потом
@@ -107,41 +240,70 @@ FlappyPlane(int x, int y) : Plane(x, y), preciseY(y), velocityY(0.0) {}
 
 **Множественное наследование.** `Plane` наследует одновременно `Point`
 («кто я: точка на экране») и `IPlane` («что я умею: рисоваться по частям»).
-Это легально, но нужно помнить про виртуальный деструктор баз (см. §7).
+Конфликтов имён нет: `Point` даёт данные и `show/hide`, `IPlane` — только
+`fuselage/wings/hvost`. Оба предка имеют виртуальные деструкторы, поэтому
+удаление через любой из указателей корректно.
+
+**Вертикальная цепочка башен.** `Tower → MagicTower → CrystalTower`:
+`CrystalTower` не переопределяет `Tower` напрямую, а наследует уже готовую
+магическую башню, меняет цвета, высоту кристалла (130 вместо 80) и возвращает
+`getID() == 3`. Это ровно тот случай «разные иерархии: веерная и вертикальная»,
+который требуется в задании.
 
 ---
 
-## 4. Инкапсуляция
+## 5. Инкапсуляция
 
 **Определение:** сокрытие внутреннего состояния класса и доступ к нему только
 через открытый интерфейс.
 
 Как реализовано у нас:
 
-| Класс | private | protected | public |
+| Класс | `private` | `protected` | `public` |
 |---|---|---|---|
 | `Location` | — | `x`, `y` | `getX/getY/setX/setY`, `virtual ~` |
-| `Point` | — | — | `show()=0`, `hide()=0`, `moveTo()` |
-| `Plane` | `width, height, collisionX, collisionY` | `setWidth/...` | `fuselage/wings/hvost`, `show/hide`, геттеры, `virtual ~` |
-| `Tower` | хитбокс | `setWidth/...`, `ID` | `show/hide`, `getID`, геттеры, `virtual ~` |
-| `FlappyPlane` (main.cpp) | `preciseY, velocityY, crashed` | — | `flap()`, `update()`, `isCrashed()` |
+| `Point` | — | — | `show()=0`, `hide()=0`, `moveTo()`, `virtual ~` |
+| `IPlane` | — | — | 3 чистых виртуальных + `virtual ~IPlane()=default` |
+| `Plane` | `width, height, collisionX, collisionY` | `setWidth/setHeight/setCollisionX/Y` | `fuselage/wings/hvost`, `show/hide`, геттеры, `virtual ~` |
+| `MagicPlane`, `BrokenPlane` | — | — | переопределяют только `fuselage/wings/hvost`, конструкторы, деструкторы |
+| `Tower` | `width, height, collisionX, collisionY` | `setWidth/...`, `ID = 0` | `show/hide`, `getID()`, геттеры, `virtual ~` |
+| `SmallTower` | — | — | `show()`, `hide()`, `getID() → 2` |
+| `MagicTower` | — | — | `show()`, `hide()`, `getID() → 1` |
+| `CrystalTower` | — | — | `show()`, `hide()`, `getID() → 3` |
+| `Rockets` | `width, height, collisionX, collisionY` | — | `show/hide`, геттеры |
+| `StarBonus` | `width = 30`, `height = 30` | — | конструктор в `.h`, `show/hide`, геттеры |
+| `FlappyPlane` (main.cpp) | `preciseY`, `velocityY`, `crashed` | — | конструктор, `flap()`, `update()`, `crash()`, `isCrashed()` |
 
 Зачем именно так:
+
 - координаты `x/y` объявлены `protected` — они нужны потомкам (`Plane::fuselage`
-  рисует через `x`, `y`), но недоступны «снаружи»;
+  рисует через `x`, `y`), но недоступны «снаружи»; у одногруппников `x/y`
+  `private` с геттерами — там отрисовка внутри классов тоже дёргает `GetX()`,
+  у нас же потомки используют `x/y` напрямую ради краткости. На вопрос «чем
+  protected лучше private»: не лучше вообще, а удобнее для иерархии, где все
+  потомки рисуют по тем же координатам; инкапсуляция сохраняется, потому что
+  снаружи доступа нет;
 - размеры хитбокса `private`, а их сеттеры `protected` — поменять их может только
   сам класс или наследник в конструкторе (`MagicPlane` задаёт 175×175,
-  `BrokenPlane` — 120×80);
+  `BrokenPlane` — 120×80, `MagicTower` — 100×450, `SmallTower`/`Tower` — 80×400);
 - пользователь класса видит только `getWidth()`, `getHeight()` и т.п.
+- `ID` в `Tower` оставлен `protected` как значение по умолчанию (0); потомки его
+  уже не присваивают, а переопределяют `getID()` — если бы поле стало не нужно,
+  его можно удалить, но оно не мешает.
 
-**Честное замечание для защиту:** глобальный `extern HDC hdc` — нарушение
+**Честное замечание для защиты:** глобальный `extern HDC hdc` — нарушение
 «чистой» инкапсуляции (все классы рисуют через общий глобальный контекст).
-Это сделано намеренно для простоты lab-реализации; правильнее было бы передавать
-`HDC` параметром или хранить ссылку на «контекст рисования».
+В `main.cpp` `hdc` переключается между `hdcBack` (фон), `hdcFrame` (кадр) и
+`hdcScreen` (экран). Это сделано намеренно для простоты lab-реализации;
+правильнее было бы передавать `HDC` параметром или хранить ссылку на контекст.
+Не скрывать — наоборот, сами назвать как известный недочёт.
+
+`HitBox` — не класс, а `struct` из четырёх `int` (открытые поля). Это простая
+«структура-значение», используется в функциях `intersect()` и `*HitBox()`.
 
 ---
 
-## 5. Виртуальные методы
+## 6. Виртуальные методы
 
 **Определение:** метод, помеченный `virtual`, вызывает не версию по статическому
 типу указателя, а версию по **реальному типу объекта** во время выполнения.
@@ -150,45 +312,56 @@ FlappyPlane(int x, int y) : Plane(x, y), preciseY(y), velocityY(0.0) {}
 
 | Метод | Где объявлен | Кто переопределяет |
 |---|---|---|
-| `~Location()` | `Location` | неявно все потомки |
-| `show()`, `hide()` | `Point` (= 0) | `Plane`, `Tower`, `Rockets`, `StarBonus`, `MagicTower`, `SmallTower` |
-| `fuselage()`, `wings()`, `hvost()` | `IPlane` (= 0) | `Plane`, `MagicPlane`, `BrokenPlane` |
-| `getID()` | `Tower` | никто не переопределяет, но метод виртуальный |
-| `show()`/`hide()` в `Plane`, `Tower`, `Rockets` | — | объявлены `override` |
+| `~Location()` | `Location` | неявно все потомки; `Point` помечен `virtual` явно |
+| `~IPlane()` | `IPlane` | `= default`, нужен для удаления через интерфейс |
+| `show()`, `hide()` | `Point` (`= 0`) | `Plane`, `Tower`, `Rockets`, `StarBonus`, `SmallTower`, `MagicTower`, `CrystalTower` |
+| `fuselage()`, `wings()`, `hvost()` | `IPlane` (`= 0`) | `Plane` (базовая отрисовка), `MagicPlane`, `BrokenPlane` |
+| `getID()` | `Tower` (возвращает `ID`, по умолчанию 0) | `MagicTower` → 1, `SmallTower` → 2, `CrystalTower` → 3 |
+| `show()`/`hide()` в `Plane`, `Tower`, `Rockets`, `StarBonus`, башнях | — | объявлены с `override` |
 
-Ключевое слово `override` (в `MagicPlane`, `BrokenPlane`, `MagicTower`,
-`SmallTower`, `Plane`) говорит компилятору: «я именно переопределяю виртуальный
-метод предка». Если подпись не совпадёт — будет ошибка компиляции. Это страховка
-от опечаток.
+Важно: `MagicPlane` и `BrokenPlane` **не переопределяют** `show()/hide()` —
+они наследуют `Plane::show()/hide()`, которые являются шаблонным методом и
+вызывают виртуальные `fuselage/wings/hvost`. Поэтому тот же самый
+`Plane::show()` рисует обычный белый самолёт, синий магический или обломки —
+в зависимости от реального типа.
+
+Ключевое слово `override` (в `Plane`, `MagicPlane`, `BrokenPlane`, `MagicTower`,
+`SmallTower`, `CrystalTower`, `Rockets`, `StarBonus`) говорит компилятору: «я
+именно переопределяю виртуальный метод предка». Если подпись не совпадёт — будет
+ошибка компиляции. Это страховка от опечаток.
 
 **Пример динамического вызова:**
 
 ```cpp
 for (int i = 0; i < TOWERS_NUM; i++)
     towers[i]->show();   // towers[i] имеет тип Tower*, но внутри
-                         // Tower / MagicTower / SmallTower — рисуется разное
+                         // Tower / MagicTower / CrystalTower / SmallTower
 ```
 
-**Виртуальный деструктор.** `virtual ~Location()` и `virtual ~Plane()` /
-`~Tower()` нужны, чтобы корректно удалять объект через указатель на базу:
+**Виртуальный деструктор.** `virtual ~Location()`, `virtual ~Point()`,
+`virtual ~Plane()`, `virtual ~Tower()`, `virtual ~IPlane()` нужны, чтобы
+корректно удалять объект через указатель на базу:
 
 ```cpp
-delete towers[i];   // вызовется деструктор MagicTower/SmallTower, а не только Tower
+delete towers[i];   // вызовется деструктор реального типа башни
 delete bird;        // FlappyPlane → Plane → Point → Location
 delete wreck;       // BrokenPlane → Plane → ...
+delete star;        // StarBonus → Point → Location
 ```
 
-Без виртуального деструктора вызвался бы только деструктор базового класса —
-ресурсы производного класса не освободились бы (неопределённое поведение).
+Без виртуального деструктора при `delete` через базовый указатель вызвался бы
+только деструктор базового класса — ресурсы производного класса не освободились
+бы (неопределённое поведение).
 
-**Вопрос с подвохом:** `Point::~Point()` в коде **не помечен** `virtual`, но он
-всё равно виртуальный — виртуальность наследуется от `virtual ~Location()`.
-Точно так же `~Rockets() = default` и `~SmallTower() = default` неявно
-виртуальные.
+**Вопрос с подвохом:** `Point::~Point()` помечен `virtual`, хотя виртуальность
+и так наследуется от `virtual ~Location()` — пометка просто делает это явным
+и единообразным. А вот `~Rockets() = default`, `~SmallTower() = default`,
+`~StarBonus() override = default` виртуальные неявно (или явно через
+`override`), ключевого слова у `default`-деструкторов может не быть.
 
 ---
 
-## 6. Чисто виртуальные функции и абстрактные классы
+## 7. Чисто виртуальные функции и абстрактные классы
 
 **Определение:** виртуальная функция со спецификатором `= 0` не имеет реализации
 в базовом классе и обязана быть переопределена в конкретном потомке. Класс, где
@@ -205,23 +378,35 @@ class Point : public Location {
   void moveTo(int, int);     // а это реализовано здесь же!
 };
 
-// Plane.h
+// planes/IPlane.h
 class IPlane {
-  virtual void fuselage(bool) = 0;
-  virtual void wings(bool) = 0;
-  virtual void hvost(bool) = 0;
+public:
+  virtual ~IPlane() = default;
+  virtual void fuselage(bool f) = 0;
+  virtual void wings(bool f) = 0;
+  virtual void hvost(bool f) = 0;
 };
 ```
 
 Поэтому `Point p(0,0);` и `IPlane i;` — ошибка компиляции, а
 `Plane p(0,0);` — можно: `Plane` реализует и `show/hide`, и все три метода
-`IPlane`.
+`IPlane` (причём `IPlane` не содержит данных и конструктора).
 
 **Абстрактный класс vs интерфейс:**
+
 - `Point` — абстрактный класс: есть и чисто виртуальные методы, **и обычные**
-  (`moveTo`), и иерархия, и общие данные в предке `Location`;
-- `IPlane` — интерфейс: только чисто виртуальные методы, никаких данных. Это
-  «контракт»: всё, что умеет рисоваться по частям.
+  (`moveTo`), и общая реализация, и общие данные в предке `Location`;
+- `IPlane` — интерфейс: только чисто виртуальные методы + виртуальный
+  деструктор, никаких данных и конструктора. Это «контракт»: всё, что умеет
+  рисоваться по частям.
+
+**Почему функция в интерфейсе, а не в АБК:** `show/hide` — это «что умеет любой
+объект на экране», поэтому они в `Point` как чисто виртуальные; а вот
+`fuselage/wings/hvost` — специфика только самолёта, поэтому они вынесены в
+отдельный интерфейс `IPlane`, который реализует только `Plane`. `moveTo()`
+вынесен в готовый метод `Point`, потому что логика «скрыть — изменить
+координаты — показать» одинакова для всех и переиспользуется через виртуальные
+`hide()/show()`.
 
 `Plane::show()` — пример **шаблонного метода**: сам он не знает, как рисовать
 конкретный самолёт, но вызывает три виртуальных метода:
@@ -236,13 +421,16 @@ void Plane::show() {
 
 У `MagicPlane` эти три метода переопределены — и тот же самый `Plane::show()`
 рисует синий самолёт с магическим шаром. Аналогично `Point::moveTo()` вызывает
-виртуальные `hide()` и `show()`.
+виртуальные `hide()` и `show()`, поэтому невиртуальный `moveTo()` внутри
+работает полиморфно.
 
 ---
 
-## 7. Интерфейсы
+## 8. Интерфейсы
 
-`IPlane` — наш интерфейс. Он отвечает на вопрос «что умеет», а не «что это».
+`IPlane` — наш интерфейс. Он отвечает на вопрос «что умеет», а не «что это», и
+лежит в отдельном файле `planes/IPlane.h` с виртуальным деструктором
+`virtual ~IPlane() = default;`.
 
 ```cpp
 class Plane : public Point, public IPlane { ... };
@@ -253,14 +441,15 @@ class Plane : public Point, public IPlane { ... };
 а рисоваться «по фюзеляжу/крыльям/хвосту» умеют только самолёты. Интерфейс
 позволяет описать это отдельно и не тащить лишние методы в `Tower` и `Rockets`.
 
-**Недочёт, который могут спросить:** у `IPlane` нет виртуального деструктора.
-Удалять через `IPlane*` мы никогда не удаляем (указатели у нас `Plane*`), но
-для корректности интерфейс с виртуальными методами должен иметь
-`virtual ~IPlane() = default;`. Это стандартное правило.
+В C++ нет ключевого слова `interface` — интерфейсом называют класс без данных и
+конструктора, состоящий из чисто виртуальных методов (плюс виртуальный
+деструктор). `IPlane` — именно такой. Виртуальный деструктор в интерфейсе —
+стандартное правило: если теоретически удалять через `IPlane*`, вызовется
+деструктор наследника, а не только `IPlane`.
 
 ---
 
-## 8. Полиморфизм
+## 9. Полиморфизм
 
 **Определение:** способность одного и того же вызова вести себя по-разному в
 зависимости от типа объекта.
@@ -280,6 +469,7 @@ class Plane : public Point, public IPlane { ... };
 `hide()/show()` — уже динамически).
 
 **Перегрузка ≠ переопределение:**
+
 - перегрузка (overload) — несколько функций с одинаковым именем, но разными
   параметрами, выбираются при компиляции;
 - переопределение (override) — замена виртуального метода предка в потомке,
@@ -303,20 +493,24 @@ delete t;      // вызовется ~MagicTower()
 Где в проекте динамический полиморфизм:
 
 1. `Tower *towers[TOWERS_NUM]` — массив указателей на базу; в `initializeTowers()`
-   туда кладутся `Tower`, `MagicTower`, `SmallTower`. Дальше цикл
-   `towers[i]->show()` рисует три разные картинки.
+   туда кладутся `Tower`, `MagicTower`, `CrystalTower`, `SmallTower`. Дальше
+   цикл `towers[i]->show()` рисует разные картинки.
 2. `towerHitBox(Tower *t)` вызывает виртуальный `getID()` и по нему выбирает
-   размеры корпуса (100×450 для магической, 80×400 для остальных).
-3. `drawRotated(Plane *obj)` → `obj->show()`; для `FlappyPlane` рисуется обычный
-   белый самолёт, для `BrokenPlane` — обломки, для `MagicPlane` — синий.
-4. Удаление через базовые указатели (`delete towers[i]`, `delete bird`) — тоже
-   динамический полиморфизм деструкторов.
+   размеры корпуса: 100×450 для `MagicTower` (1) и `CrystalTower` (3), 80×400
+   для `Tower` (0) и `SmallTower` (2).
+3. `drawRotated(Plane *obj)` → `obj->show()`; для `FlappyPlane` рисуется
+   обычный белый самолёт, для `BrokenPlane` — обломки, для `MagicPlane` — синий
+   (каждый через свои переопределённые `fuselage/wings/hvost`).
+4. Удаление через базовые указатели (`delete towers[i]`, `delete bird`,
+   `delete wreck`, `delete star`, `delete rocket`) — тоже динамический
+   полиморфизм деструкторов.
 
 **Object slicing (нарезка объектов).** Если написать
-`Tower t = *towers[i];`, то в `t` скопируется только часть `Tower` — «магичность»
-потеряется, vptr будет указывать на таблицу `Tower`. Поэтому мы храним
-**указатели**, а не объекты. Преобразование `Derived*` → `Base*` (upcast)
-делается неявно, обратно — только `static_cast`/`dynamic_cast` (мы избегаем).
+`Tower t = *towers[i];`, то в `t` скопируется только часть `Tower` —
+«магичность»/«хрустальность» потеряется, vptr будет указывать на таблицу
+`Tower`. Поэтому мы храним **указатели**, а не объекты. Преобразование
+`Derived*` → `Base*` (upcast) делается неявно, обратно — только
+`static_cast`/`dynamic_cast` (мы их избегаем).
 
 **Цена полиморфизма:** + один указатель в каждом объекте, один дополнительный
 переход при вызове, невозможность inline-подстановки. Для игры это пренебрежимо
@@ -324,67 +518,265 @@ delete t;      // вызовется ~MagicTower()
 
 ---
 
-## 9. Классы и их роли (краткая таблица)
+## 10. Классы и их роли (краткая таблица)
 
-| Класс | Роль | От predecessors | Что добавил / переопределил |
+| Класс | Роль | От кого | Что добавил / переопределил |
 |---|---|---|---|
-| `Location` | Хранит `(x, y)`, геттеры/сеттеры | — | виртуальный деструктор |
+| `Location` | Хранит `(x, y)`, protected, геттеры/сеттеры | — | виртуальный деструктор |
 | `Point` | Абстрактная «точка на экране» | `Location` | `show()=0`, `hide()=0`, `moveTo()` |
-| `IPlane` | Интерфейс отрисовки самолёта | — | 3 чисто виртуальных метода |
+| `IPlane` | Интерфейс отрисовки самолёта | — | 3 чистых виртуальных + `virtual ~IPlane()=default` |
 | `Plane` | Базовый самолёт + хитбокс | `Point`, `IPlane` | реализует `show/hide/fuselage/wings/hvost` |
-| `FlappyPlane` | Физика игрока | `Plane` | `preciseY`, `velocityY`, `flap()`, `update()` |
-| `MagicPlane` | Скин бессмертия | `Plane` | свои `fuselage/wings/hvost` |
-| `BrokenPlane` | Скин после удара | `Plane` | свои `fuselage/wings/hvost` |
-| `Tower` | Дом-препятствие | `Point` | хитбокс, `show/hide`, virtual `getID()` |
-| `SmallTower` | Упрощённый дом | `Tower` | переопределил `show()` |
-| `MagicTower` | Магический дом | `Tower` | переопределил `show()/hide()`, `ID=1` |
-| `Rockets` | Вражеская ракета | `Point` | прямоугольный спрайт, хитбокс |
-| `StarBonus` | Бонус | `Point` | ромб, `show/hide` inline в `.h` |
+| `FlappyPlane` | Физика игрока | `Plane` | `preciseY`, `velocityY`, `flap()`, `update()`, `crash()` |
+| `MagicPlane` | Скин бессмертия | `Plane` | свои `fuselage/wings/hvost`, хитбокс 175×175 |
+| `BrokenPlane` | Скин после удара | `Plane` | свои `fuselage/wings/hvost`, хитбокс 120×80 |
+| `Tower` | Дом-препятствие | `Point` | хитбокс 80×400, `show/hide`, `virtual getID() → 0` |
+| `SmallTower` | Упрощённый дом | `Tower` | `show()`, `hide()`, `getID() → 2` |
+| `MagicTower` | Магический дом | `Tower` | `show()/hide()`, `getID() → 1`, хитбокс 100×450 |
+| `CrystalTower` | Хрустальная башня | `MagicTower` | выше кристалл (130 vs 80), цвета, `getID() → 3` |
+| `Rockets` | Вражеская ракета | `Point` | прямоугольник 10×20, `show/hide`, геттеры |
+| `StarBonus` | Бонус | `Point` | жёлтый ромб 30×30, конструктор в `.h`, методы в `.cpp` |
 
 `HitBox` — не класс, а `struct` из четырёх `int` (открытые поля). Это простая
 «структура-значение», используется в функциях `intersect()` и `*HitBox()`.
 
 ---
 
-## 10. Игровая логика (если спросят не только по ООП)
+## 11. Игровая логика (если спросят не только по ООП)
 
 - **Окно:** `RegisterClassExA` → `CreateWindowExA` → `GetDC`. Своё окно выбрано
   потому, что GDI-рисование в Windows Terminal (ConPTY) не отображается.
+  Заголовок «GOTYFlight - Flappy Flight», размеры из `gameSettings.h`
+  (`windowW=940`, `windowH=980`).
 - **Двойная буферизация:** `hdcBack` — статический фон (чёрный + белая рамка),
   `hdcFrame` — кадр; каждый тик `BitBlt(hdcFrame ← hdcBack)`, рисуем объекты,
-  затем `BitBlt(hdcScreen ← hdcFrame)`. Нет мерцания.
-- **Фиксированный шаг:** `frameDuration = 1000 / GAME_FPS` (30 мс),
-  `steady_clock` + `duration_cast`.
-- **Управление:** `KEY_DOWN(VK_SPACE/ VK_UP/'W')` с проверкой факта нажатия
+  затем `BitBlt(hdcScreen ← hdcFrame)`. Нет мерцания. Глобальный `hdc` в цикле
+  переключается на нужный контекст.
+- **Фиксированный шаг:** `frameDuration = 1000 / GAME_FPS` (16 мс при 60 FPS),
+  `steady_clock` + `duration_cast`; если кадр ещё не наступил — `Sleep(1)`.
+- **Управление:** `KEY_DOWN(VK_SPACE / VK_UP / 'W')` с проверкой факта нажатия
   (`flapDown && !prevFlapDown`) — прыжок по моменту нажатия, не по удержанию.
-- **Физика:** `velocityY += 0.55`, предел скорости `11`, импульс `-9`, дробная координата
-  `preciseY`, потолок обнуляет скорость, касание земли = конец залёта.
-- **Дома:** 5 штук, стартуют за правым краем, едут влево со скоростью 5,
-  зазор 1–4 ширины дома; ушедший за экран переставляется вправо (`recycleTower`)
-  и получает сброшенный флаг `towerScored`.
-- **Очки:** дом считается пройденным, когда его правый край левее левого края
-  хитбокса самолёта. Один дом = 1 очко; в магии = 2 очка.
-- **Хитбоксы:** пересчитаны по видимому спрайту — у дома только корпус (без
-  шпиля/кристалла), у самолёта его экранные габариты после поворота с отступом
-  5 px. Функции `planeHitBox`, `towerHitBox`, `starHitBox`, `rocketHitBox`.
-- **Бонусы:** звёздочка каждые 5 с справа → магия 5 с (`MAGIC_DURATION_MS`),
-  неуязвимость + двойные очки; ракета каждые 7 с справа, скорость 15 px/кадр
-  (в 3 раза больше дома), столкновение = проигрыш (вне магии).
-- **Поворот спрайтов:** `SetGraphicsMode(GM_ADVANCED)` + `SetWorldTransform()`
-  с матрицей поворота на 90° (`drawRotated`, `drawRocket`). Классы спрайтов не
-  менялись — меняется только матрица GDI.
-- **Уборка:** `delete` всех объектов, возврат старых битмапов, `DeleteDC`,
-  `ReleaseDC`, `DestroyWindow`, `UnregisterClassA`.
+  **Esc** — выход, `WM_CLOSE`/`WM_DESTROY` — `gameRunning = false`.
+- **Физика:** `velocityY += 0.55` (гравитация), предел скорости `11`, импульс
+  `-9.0`, дробная координата `preciseY` для плавности, потолок обнуляет
+  скорость (`playAreaTop = 0`), касание земли (`playAreaBottom`) = конец залёта,
+  но в магии самолёт приземляется и может взлететь снова.
+- **Случайность:** `srand(time(nullptr))` — каждый запуск свой расклад.
+- **Башни:** 5 штук (`TOWERS_NUM = 5`), стартуют за правым краем
+  (`playAreaRight + 80`), едут влево со скоростью 5 (`SCROLL_SPEED`), зазор
+  1–4 ширины дома (`MIN/MAX_HOUSES_GAP`). В `initializeTowers()` тип выбирается
+  `switch (rand() % 4)`: 0 — `Tower`, 1 — `MagicTower`, 2 — `CrystalTower`,
+  default — `SmallTower`. Ушедшая за экран башня переставляется вправо
+  (`recycleTower`) и получает сброшенный `towerScored`; в цикле после
+  `recycleTower` идёт `continue`, чтобы новый хитбокс не засчитался сразу.
+- **Очки:** башня считается пройденной, когда её правый край левее левого края
+  хитбокса самолёта (`towerBox.right < birdBox.left`). Один дом = 1 очко;
+  в магии = 2 очка. HUD: `FLIGHTS OVER: N`, при магии добавляется
+  `MAGIC! x2 POINTS - IMMORTAL`, при крушении — `CRASHED - ESC TO EXIT`.
+- **Хитбоксы:**
+  - у дома — только корпус: `towerHitBox` берёт `bodyWidth/bodyHeight` по
+    `getID()`: 100×450 для 1 и 3, 80×400 для 0 и 2; тонкий шпиль/кристалл не
+    входят;
+  - у самолёта спрайт повёрнут на 90°, поэтому экранная ширина = `getHeight()`,
+    экранная высота = `getWidth()`; `planeHitBox` берёт центр и отступ 5 px
+    внутрь (`halfW = getHeight()/2 - 5`, `halfH = getWidth()/2 - 5`);
+  - у звёздочки ромб 30×30 вокруг `(x, y)`: `starHitBox` ±15;
+  - у ракеты спрайт 10×20 повёрнут горизонтально, поэтому `rocketHitBox` меняет
+    ширину/высоту местами вокруг центра;
+  - пересечение — строгие неравенства в `intersect()`.
+- **Бонусы:** звёздочка (`STAR_SPAWN_MS = 5000`) появляется справа в верхней
+  половине окна и летит навстречу (`STAR_SPEED = 15`); при встрече даёт
+  `magicEndTime = now + 5000 мс` (`MAGIC_DURATION_MS`), повторная встреча
+  обновляет таймер. В магии самолёт мигает (рисуется `MagicPlane` каждый
+  нечётный интервал `(frameCounter / 5) % 2 == 0`), не боится башен, ракеты и
+  земли, а каждая башня даёт 2 очка. Ракета (`ROCKET_SPAWN_MS = 7000`,
+  `ROCKET_SPEED = 15`, в 3 раза быстрее дома) летит справа налево в верхней
+  половине; столкновение с ней вне магии — крушение.
+- **Крушение:** `bird->crash()`; в цикле при `isCrashed()` создаётся
+  `BrokenPlane` в координатах самолёта (`wreck`), дальше рисуется он вместо
+  самолёта, движение и управление прекращаются, HUD показывает `CRASHED`.
+- **Поворот спрайтов:** `SetGraphicsMode(GM_ADVANCED)` + `GetWorldTransform` /
+  `SetWorldTransform` с матрицей поворота на 90° по часовой стрелке
+  (`drawRotated` для самолёта, `drawRocket` для ракеты). После отрисовки
+  старая матрица и режим восстанавливаются.
+- **Уборка:** `delete` всех объектов (`bird`, `wreck`, `star`, `rocket`,
+  `magicPlane`, все `towers[i]`), возврат старых битмапов (`SelectObject`),
+  `DeleteObject`, `DeleteDC`, `ReleaseDC`, `DestroyWindow`,
+  `UnregisterClassA`. В каждом `show()/hide()` GDI-объекты (перья/кисти)
+  создаются и удаляются локально.
 
 ---
 
-## 11. Вопросы преподавателя — готовые ответы
+## 12. Техническая подноготная: что менялось и почему (из REVIEW)
+
+Этот раздел — ответ на вопрос «а почему у тебя так, а не иначе» и на возможные
+придирки преподавателя. Все правки внесены в код и синхронизированы с отчётом.
+
+### 12.1. Вертикальная иерархия: `CrystalTower`
+
+**Проблема.** В задании требуется наследование веерное **и** вертикальное.
+Изначально в GOTYFlight все игровые классы были прямыми потомками `Plane` или
+`Tower`; формально цепочка `Location → Point → Plane → MagicPlane` глубокая, но
+`Location/Point` — общая база всей группы, а не «своя» вертикаль. У
+одногруппников вертикаль внутри игровых объектов: `TVLcd → TVSuperScreen`,
+`BeautifulFish → GoldenFish`, `FishWithDifTail → FishWithoutFins`.
+
+**Решение.** Добавлен `towers/CrystalTower.h/.cpp` — наследник `MagicTower`:
+бирюзовая башня с кристаллом высотой 130 (у магической 80), свои цвета
+(`RGB(40,130,150)` корпус, `RGB(120,220,255)` кристалл), `getID()` → 3,
+переопределены `show()` и `hide()`. В `main.cpp`: `#include CrystalTower.h`,
+`switch (rand() % 4)` с новым `case 2: new CrystalTower(...)`, в `towerHitBox`
+условие `getID() == 1 || getID() == 3` (корпус 100×450, кристалл в хитбокс не
+входит). Отчёт и UML обновлены, на скриншоте 3 видны `CrystalTower`,
+`MagicTower` и `SmallTower` одновременно.
+
+**Почему наследник `MagicTower`, а не `Tower`:** хрустальная башня — это
+развитие магической (та же форма/арочные окна), поэтому наследуем готовую
+отрисовку и меняем детали; так получается настоящая вертикаль
+`Tower → MagicTower → CrystalTower`.
+
+### 12.2. Интерфейс `IPlane` и виртуальный деструктор
+
+**Было:** `IPlane` объявлен внутри `planes/Plane.h`, без виртуального
+деструктора. **Стало:** отдельный `planes/IPlane.h` с
+`virtual ~IPlane() = default;`, `Plane.h` подключает его через `#include
+"IPlane.h"`.
+
+**Зачем:** интерфейс должен быть виден как отдельная сущность (у
+одногруппников `ifish.h`/`ITV.h` в отдельных файлах), а виртуальный деструктор
+— обязательное правило для полиморфного базового типа: если когда-нибудь
+удалить объект через `IPlane*`, должен вызваться полный деструктор наследника.
+Плюс `virtual ~Point()` помечен явно, чтобы все базовые классы выглядели
+единообразно.
+
+### 12.3. Честный `getID()`
+
+**Было:** `Tower::getID()` объявлен `virtual`, но ни один потомок его не
+переопределял: `MagicTower` писал `ID = 1`, `SmallTower` — `ID = 2` в
+защищённое поле. Формально полиморфизм был, но выглядел «виртуальным ради
+виртуального». **Стало:** `MagicTower::getID() override { return 1; }`,
+`SmallTower::getID() override { return 2; }`, `CrystalTower::getID() override {
+return 3; }`; присваивания `ID` из конструкторов убраны, в базе `Tower`
+осталось значение по умолчанию 0 (`return ID`). Теперь `towerHitBox(Tower*)`
+действительно вызывает виртуальную функцию через базовый указатель.
+
+### 12.4. Скрытый баг `SmallTower::hide()`
+
+**Было:** `SmallTower` переопределял только `show()` (упрощённый контур без
+окон/этажей/шпиля), а `hide()` наследовался от `Tower` и стирал **полный**
+дом чёрным — на экране оставались лишние линии, если бы `hide()` вызвали через
+`Tower*`. Сейчас бага не видно только потому, что в игровом цикле `hide()` не
+вызывается (двойная буферизация). **Стало:** `SmallTower::hide()` рисует
+чёрным свой упрощённый контур (копия `show()` с чёрным пером) и объявлен в
+`towers/Tower.h`. Это важно как корректность контракта `Point::hide()`.
+
+### 12.5. Сборка: `g++` без CMake/Ninja
+
+**Было:** `cmake/CMakeLists.txt` + `cmake/toolchain.cmake`, Zed-скрипт требовал
+Ninja; на машине Ninja не установлена, а линковка `gdi32/user32` в CMake не была
+указана явно — прямой `g++` без этих библиотек падал с `undefined reference`.
+
+**Стало:** папка `cmake/` удалена, `.zed/build-run.ps1` компилирует 11 `.cpp`
+одним вызовом `g++` с `-std=c++17 -O2 -g -Wall -Wextra`, `-I base objects
+planes towers`, `-lgdi32 -luser32`, результат `build/GOTYFlight.exe`. В
+`tasks.json` три задачи:
+
+- `Compile & Run (C)` — F5; если exe новее всех `.cpp/.h/gameSettings.h`,
+  компиляция пропускается (сравнение `LastWriteTime`), иначе пересобирает;
+- `Compile only (C)` — Alt+F6, собирает всегда;
+- `Run only (C)` — `build-run.ps1 -RunOnly`, запускает готовый exe без
+  компиляции и без проверки исходников; если exe нет — ошибка с подсказкой.
+
+**Почему без CMake:** образец `graph/Tgraph-master2/.zed/` показал, что для
+небольшого C++-проекта достаточно прямого `g++`; меньше зависимостей и
+кириллические пути не мешают. Минус: при добавлении нового `.cpp` его нужно
+дописать в `$sources` в скрипте.
+
+### 12.6. Мелкие правки и гигиена кода
+
+- `planes/MagicPlane.h`, `planes/BrokenPlane.h`: убраны пустые `private:`,
+  комментарии-заглушки «Представим, что они тут есть» и закомментированные
+  геттеры — остались только реальные объявления.
+- `planes/MagicPlane.cpp`: удалены два закомментированных `Ellipse(...)`.
+- `objects/Rockets.h`: `show()/hide()` теперь с `override`.
+- `objects/StarBonus.h`: добавлен include guard, реализация вынесена в
+  `StarBonus.cpp` (конструктор остался inline в `.h`), удалён неиспользуемый
+  `moveDown()`.
+- `base/Point.h`: удалён лишний `#include <winsock.h>`; после этого спрайтовые
+  `.cpp` явно включают `<windows.h>` (см. §1 — почему нельзя было оставить
+  `wingdi.h`).
+- `main.cpp`: `sprintf` заменён на `snprintf(buf, sizeof(buf), ...)`; комментарий
+  про хитбоксы обновлён под выровненные размеры башен.
+- `towers/Tower.cpp`: конструкторы `Tower` и `SmallTower` ставят хитбокс 80×400
+  (совпадает с рисованным корпусом), `MagicTower` — 100×450; `CrystalTower`
+  наследует конструктор `MagicTower`.
+- `defend.md`: исправлено «30 мс» → «16 мс» при 60 FPS, обновлены схема,
+  таблицы и ответы.
+
+### 12.7. Что осознанно НЕ менялось и как это защищать
+
+1. **`hide()` / `moveTo()` / `getCollisionX/Y` реализованы, но в цикле не
+   вызываются.** Причина: двойная буферизация — каждый кадр целиком копируется
+   из статического фона, поэтому «стирать» старый спрайт не нужно. Но контракт
+   `Point` требует `hide()`, а `moveTo()` — готовая реализация АБК, отличающая
+   абстрактный класс от интерфейса; методы должны быть корректны (поэтому и
+   починили `SmallTower::hide()`). `getCollision*` — часть исходного шаблона
+   спрайтов; в игре экранные хитбоксы считаются отдельно (см. п. 3).
+2. **Глобальный `extern HDC hdc`** — осознанное упрощение лабораторного
+   шаблона; правильнее передавать `HDC` параметром в `show()/hide()`. Честно
+   назвать как недочёт, а не защищать как идеал.
+3. **`Location::x/y` — `protected`**, у одногруппников `private` + геттеры.
+   Наш вариант удобнее для потомков, которые рисуют напрямую через `x/y`;
+   инкапсуляция не нарушена — снаружи по-прежнему только `getX/setX/...`.
+4. **Хитбоксы считаются в `main.cpp` по видимому спрайту, а не только через
+   геттеры классов.** Причины: у самолёта спрайт повёрнут на 90°, у звёздочки
+   ромб вокруг точки, у ракеты после поворота ширина/высота меняются местами;
+   у башен теперь размеры в конструкторах совпадают с корпусом, но `towerHitBox`
+   всё равно выбирает 100×450 / 80×400 по виртуальному `getID()` и не включает
+   тонкий кристалл/шпиль. Это игровое решение: касание декоративного шпиля не
+   должно убивать.
+5. **Методы в lowerCamelCase (`getX`, `show`)**, а не `GetX/Show` как в
+   лабораторном шаблоне. Внутри проекта всё единообразно; переименование по
+   всем файлам — риск сломать сборку ради косметики, поэтому не делали.
+6. **`FlappyPlane` объявлен в `main.cpp`**, а не в `planes/` — физика прыжка
+   относится к правилам конкретной игры, а не к спрайту; наследование от
+   `Plane` добавляет `flap()/update()/crash()`, не меняя отрисовку.
+7. **`MagicPlane`/`BrokenPlane` — «скины»**, а не полноценная машина состояний:
+   они переопределяют только части рисунка, а `show()/hide()` наследуют от
+   `Plane`. Состояние игры (магия/крушение) хранится в `main.cpp` (`magicEndTime`,
+   `wreck`, `isCrashed()`), а не в иерархии классов — так проще и понятнее для
+   игры такого размера.
+8. **`Tower::ID` осталось в базе**, хотя потомки переопределяют `getID()`.
+   Это значение по умолчанию для базового `Tower` (0); можно удалить поле и
+   возвращать `0` прямо в `Tower::getID()`, но текущий вариант безвреден.
+9. **Нет юнит-тестов.** Проект — Win32/GDI-игра; проверка: сборка с
+   `-Wall -Wextra` без предупреждений + ручной сценарий (полёт, 4 типа башен,
+   звезда/магия, ракета, крушение, Esc). В отчёте 7 шагов работы со
+   скриншотами из реального запуска.
+
+### 12.8. Проверка перед сдачей
+
+- [x] `build-run.ps1 -BuildOnly` с нуля — `Build OK`, без warning'ов.
+- [x] `Compile & Run` при свежем exe — пропуск компиляции + запуск игры.
+- [x] `Run only (C)` — запуск без компиляции; при отсутствии exe — понятная ошибка.
+- [x] Проверка сценария: старт, полёт, все 4 типа башен, звезда → магия с
+  двойными очками, ракета, крушение, Esc.
+- [x] `Курсовая GOTYFlight.docx`: титул, задание, архитектура с листингами,
+  UML с `CrystalTower`, описание интерфейса, матрица состояний, 7 шагов с
+  реальными скриншотами, вывод, Приложение А со всем кодом.
+- [ ] Руками: вписать `[ФИО]` в docx (2 места) и обновить оглавление в Word
+  (F9 / ПКМ → «Обновить поле»); визуально проверить вёрстку в Word (в среде
+  сборки отчёта нет Word/LibreOffice, проверялось программно).
+
+---
+
+## 13. Вопросы преподавателя — готовые ответы
 
 **1. Что такое ООП и его четыре столпа?**
 Абстракция, инкапсуляция, наследование, полиморфизм. У нас: абстракция —
 `Point`/`IPlane` описывают поведение без конкретной картинки; инкапсуляция —
-private/protected + геттеры; наследование — `Location→Point→Plane→MagicPlane`;
-полиморфизм — `towers[i]->show()` для трёх типов домов.
+private/protected + геттеры; наследование — `Location→Point→Plane→MagicPlane`
+и вертикаль `Tower→MagicTower→CrystalTower`; полиморфизм — `towers[i]->show()`
+для четырёх типов домов.
 
 **2. Чем класс отличается от объекта?**
 Класс — тип/шаблон (описание полей и методов), объект — конкретный экземпляр в
@@ -393,20 +785,23 @@ private/protected + геттеры; наследование — `Location→Poi
 **3. Зачем виртуальный деструктор?**
 Чтобы `delete` через указатель на базу уничтожал весь объект. Без него вызвался бы
 только `~Tower()`, а `~MagicTower()` нет — утечка. У нас `~Location()`,
-`~Plane()`, `~Tower()` виртуальные.
+`~Point()`, `~Plane()`, `~Tower()`, `~IPlane()` — виртуальные.
 
-**4. `Point::~Point()` не помечен virtual. Это ошибка?**
-Нет: виртуальность деструктора наследуется от `virtual ~Location()`.
+**4. Зачем `virtual` у `Point::~Point()`, если он и так виртуальный от `Location`?**
+Не обязательно, но так явнее и единообразно во всех базовых классах.
+Виртуальность деструктора наследуется автоматически.
 
 **5. Можно ли создать объект `Point`?**
 Нет — в нём `show()=0` и `hide()=0`, класс абстрактный. Можно создать
-`Plane`, `Tower`, `Rockets`, `StarBonus` — они реализовали оба метода.
+`Plane`, `Tower`, `Rockets`, `StarBonus`, `FlappyPlane`, `MagicPlane`,
+`BrokenPlane`, `MagicTower`, `SmallTower`, `CrystalTower` — они реализовали
+все чистые виртуальные методы.
 
 **6. Чем абстрактный класс отличается от интерфейса?**
 Абстрактный может содержать данные и готовые методы (`Point::moveTo`,
-`Location::x/y`); интерфейс — обычно только чисто виртуальные методы без данных
-(`IPlane`). В C++ «интерфейс» — это просто соглашение, отдельного ключевого
-слова нет.
+`Location::x/y`); интерфейс — только чисто виртуальные методы (и виртуальный
+деструктор), без данных и конструктора (`IPlane`). В C++ «интерфейс» — это
+просто соглашение, отдельного ключевого слова нет.
 
 **7. Что будет, если производный класс не переопределит чисто виртуальный метод?**
 Он сам станет абстрактным, и создавать его объекты нельзя.
@@ -417,9 +812,9 @@ private/protected + геттеры; наследование — `Location→Poi
 типу аргумента на этапе компиляции. Плюс перегрузки/шаблоны в других проектах.
 
 **9. Где у нас динамический полиморфизм?**
-`Tower *towers[]` хранит `Tower/MagicTower/SmallTower`; `show()`, `hide()`,
-`getID()` вызываются виртуально. Ещё `obj->show()` внутри `drawRotated()` и
-виртуальные деструкторы при `delete`.
+`Tower *towers[]` хранит `Tower/MagicTower/CrystalTower/SmallTower`; `show()`,
+`hide()`, `getID()` вызываются виртуально. Ещё `obj->show()` внутри
+`drawRotated()` и виртуальные деструкторы при `delete`.
 
 **10. Как работает vtable?**
 Компилятор создаёт таблицу указателей на виртуальные методы класса; в каждом
@@ -449,25 +844,28 @@ private/protected + геттеры; наследование — `Location→Poi
 
 **15. Почему `Plane : public Point, public IPlane` — не ошибка?**
 Это множественное наследование: один предок с данными, второй — чистый
-интерфейс. Конфликтов имён нет, поэтому всё однозначно.
+интерфейс. Конфликтов имён нет, поэтому всё однозначно. Оба предка имеют
+виртуальные деструкторы.
 
 **16. Какой у нашего кода недочёт с точки зрения ООП?**
-Глобальный `HDC hdc` (все классы рисуют через общую внешнюю переменную) и
-отсутствие `virtual ~IPlane()`. Оба момента можно назвать самокритично — это
-показывает, что ты понимаешь идею, а не просто заучил.
+Глобальный `HDC hdc` (все классы рисуют через общую внешнюю переменную) —
+методы отрисовки зависят от внешнего состояния вместо передачи контекста.
+Этот момент можно назвать самокритично — это показывает, что ты понимаешь
+идею, а не просто заучил. (Виртуальный деструктор у `IPlane` есть — не путать.)
 
 **17. Что такое инкапсуляция простыми словами?**
 «Данные внутри, наружу — методы». Пользователь `Plane` не может напрямую
 поменять `width`, но может вызвать `getWidth()`.
 
 **18. Зачем `protected`, а не `private` для `setWidth()`?**
-Чтобы наследник (`MagicPlane`, `BrokenPlane`, `SmallTower`) мог задать свой
-хитбокс в конструкторе, а остальной код — не мог.
+Чтобы наследник (`MagicPlane`, `BrokenPlane`, `MagicTower`, `SmallTower`,
+`CrystalTower`) мог задать свой хитбокс в конструкторе, а остальной код — не мог.
 
 **19. Как удаляются объекты?**
 Через виртуальные деструкторы: `delete bird` (FlappyPlane), `delete wreck`
-(BrokenPlane), `delete towers[i]` (нужный тип дома). GDI-ресурсы удаляются
-вручную `DeleteObject`/`DeleteDC`.
+(BrokenPlane), `delete towers[i]` (нужный тип дома), `delete star`,
+`delete rocket`, `delete magicPlane`. GDI-ресурсы удаляются вручную
+`DeleteObject`/`DeleteDC`.
 
 **20. Почему в `main.cpp` есть свой `FlappyPlane`, а не в `planes/`?**
 Физика прыжка относится только к правилам этой игры, а не к спрайту. Мы
@@ -488,18 +886,139 @@ private/protected + геттеры; наследование — `Location→Poi
 конкретные типы. Это и есть полиморфизм в чистом виде.
 
 **24. Что происходит при столкновении?**
-`intersect(birdBox, towerBox)` или `rocketHitBox`; `bird->crash()`;
-создаётся `BrokenPlane` и рисуется вместо обычного самолёта (опять смена
-реализации через другой класс).
+`intersect(birdBox, towerBox)` или `rocketHitBox`; `bird->crash()`; создаётся
+`BrokenPlane` и рисуется вместо обычного самолёта (опять смена реализации через
+другой класс).
 
 **25. Почему очки иногда идут по 2?**
 Во время магии каждый дом даёт 2 очка — это специально (`MAGIC_DURATION_MS`
 = 5 с). Дублирование при перестановке дома исправлено: после `recycleTower()`
 идёт `continue`, чтобы старый хитбокс не засчитался второй раз.
 
+**26. Где у тебя вертикальное наследование и зачем `CrystalTower`?**
+`Location → Point → Tower → MagicTower → CrystalTower`. `CrystalTower` —
+наследник `MagicTower` с более высоким кристаллом (130 vs 80), своими цветами и
+`getID() = 3`. Именно он делает вертикальную ветвь явной внутри игровых
+объектов, а не только за счёт общей базы. Для задания «веерное и вертикальное»
+это принципиально.
+
+**27. Чем `CrystalTower` отличается от `MagicTower`? Почему наследуется от него, а не от `Tower`?**
+Хрустальная башня — та же магическая форма с арочными окнами, поэтому
+наследуем готовую отрисовку `MagicTower` и переопределяем `show()/hide()`
+(другие цвета, `crystalHeight = 130`) и `getID()` (3). Так не копируем код
+магической башни и получаем вертикальную цепочку. В `initializeTowers` тип
+выбирается `rand() % 4`, в хитбоксе `getID()==1 || getID()==3` даёт корпус
+100×450.
+
+**28. Почему `getID()` виртуальный и кто его переопределяет?**
+`Tower::getID()` возвращает `ID` (0) и используется через `Tower*` в
+`towerHitBox`. `MagicTower` → 1, `SmallTower` → 2, `CrystalTower` → 3
+переопределяют его с `override`; это честный динамический полиморфизм, а не
+просто поле, заполняемое в конструкторах.
+
+**29. Зачем поле `ID`, если `getID()` переопределён?**
+Это значение по умолчанию для базового `Tower` (0): `Tower::getID()` возвращает
+`ID`. Потомки его не трогают, а возвращают свои константы. Поле можно было бы
+удалить и написать `return 0;` в базе — текущий вариант просто оставлен как
+безвредный запас; на защите честно сказать.
+
+**30. Почему хитбокс башни не включает шпиль/кристалл?**
+Тонкие декоративные элементы не должны убивать самолёт: `towerHitBox` берёт
+только корпус 100×450 (ID 1/3) или 80×400 (ID 0/2). У конструкторов башен
+теперь те же размеры, что и у рисунка корпуса, но само вычисление экранного
+хитбокса всё равно происходит в `main.cpp` по `getID()`.
+
+**31. Почему хитбоксы считаются в `main.cpp`, а не через геттеры классов?**
+Экранные габариты отличаются от «сырых» размеров спрайта: самолёт повёрнут на
+90° (ширина/высота меняются местами), ракета тоже повёрнута, звёздочка — ромб
+вокруг точки. Поэтому `planeHitBox`, `rocketHitBox`, `starHitBox` считают
+прямоугольники по видимому рисунку; у башен `towerHitBox` выбирает корпус по
+виртуальному `getID()`. Так коллизии честнее, чем по `getWidth()`.
+
+**32. Почему `Point::moveTo()` невиртуальный, хотя вызывает виртуальные `hide()/show()`?**
+`moveTo()` — общая готовая логика «скрыть старую точку — сменить координаты —
+показать новую», одинаковая для всех потомков, поэтому вынесена в `Point` как
+обычный метод (это и отличает АБК от интерфейса). Связывание самого `moveTo()`
+статическое, но внутри вызовы `hide()/show()` виртуальные, поэтому отрисовка
+всё равно зависит от реального типа.
+
+**33. Почему `hide()` нигде не вызывается в игровом цикле?**
+Из-за двойной буферизации: каждый кадр `hdcFrame` целиком восстанавливается из
+`hdcBack`, поэтому стирать старые спрайты поштучно не нужно. Но `hide()` —
+часть контракта `Point`, она реализована у всех потомков и корректна; в
+частности, поэтому починили `SmallTower::hide()` (раньше стирал чужой полный
+контур). Если спросят «зачем тогда метод» — ответ: требование абстрактного
+класса и готовность к другому способу отрисовки.
+
+**34. Почему сборка без CMake/Ninja?**
+По образцу `graph/Tgraph-master2/.zed/`: проект небольшой, хватает одного
+вызова `g++`; меньше внешних зависимостей и проблем с кириллическими путями.
+Скрипт `.zed/build-run.ps1` собирает 11 `.cpp` с `-Wall -Wextra` и линкует
+`-lgdi32 -luser32`. F5 пропускает компиляцию, если exe новее исходников;
+Alt+F6 собирает всегда; `Run only (C)` запускает готовый exe. Минус: новый
+`.cpp` надо добавить в список `$sources`.
+
+**35. Что было самым неприятным при чистке include?**
+После удаления `#include <winsock.h>` из `Point.h` перестала собираться
+отрисовка: `wingdi.h` не самодостаточен и не тянет базовые Windows-типы
+(`POINT`, `HDC`, `RGB`), которые раньше приходили транзитивно через winsock.
+Каждый спрайтовый `.cpp` теперь явно включает `<windows.h>`. Правило:
+включай то, что используешь.
+
+**36. Почему `IPlane` вынесен в отдельный файл и почему у него виртуальный деструктор?**
+Интерфейс — самостоятельный контракт, его удобно видеть отдельно (`IPlane.h`
+подключает `Plane.h`). Виртуальный деструктор `virtual ~IPlane() = default;` —
+стандартное требование для полиморфного интерфейса: даже если сейчас удаление
+идёт через `Plane*`, интерфейс должен быть безопасен при удалении через
+`IPlane*`.
+
+**37. Чем твоя работа отличается от работ одногруппников?**
+Та же классическая схема (АБК + интерфейс + множественное наследование), но
+своя предметная область и детали: сайдскроллер с физикой прыжка (`FlappyPlane`),
+двойная буферизация и фиксированный FPS, повороты спрайтов матрицей GDI без
+перерисовки картинок, бонус-звезда с таймером магии и ракета, четыре типа
+башен с вертикальной ветвью `MagicTower → CrystalTower`. У одногруппника в
+`last` — фабрика рыб и Qt-проект; в «Телевизоре» — матрица переходов из 5
+состояний и кувшины-препятствия; у нас состояние игры хранится в `main.cpp`
+(`magicEndTime`, `wreck`), а объекты — в массиве `Tower*`.
+
+**38. Почему `Location::x/y` protected, а у одногруппников private?**
+Потомки (`Plane::show`, `Tower::show`, `MagicTower::show` и т.д.) рисуют
+непосредственно через `x/y`, поэтому protected удобнее и не плодит `getX()` в
+каждой строке. Снаружи доступ тот же — через `getX/setX/getY/setY`;
+инкапсуляция сохранена. Это не «лучше вообще», а компромисс под нашу иерархию.
+
+**39. Почему `MagicPlane`/`BrokenPlane` не переопределяют `show()/hide()`?**
+Они меняют только картинку, поэтому переопределяют три виртуальных метода
+интерфейса (`fuselage/wings/hvost`), а `show()/hide()` наследуют от `Plane` —
+шаблонный метод сам вызывает нужные части. Так меньше дублирования: один код
+`Plane::show()` рисует все три модели самолёта.
+
+**40. Почему `StarBonus` вынесен в `.cpp`, а `moveDown()` удалён?**
+Чтобы все игровые классы были единообразно парами `.h/.cpp`, заголовок не
+разрастался реализацией, а `show/hide` не были inline в классе. `moveDown()`
+нигде не использовался — мёртвый код удалён, чтобы не путать. Конструктор
+остался коротким inline в `.h` (как у `Rockets` нет — у `Rockets` конструктор
+в `.cpp`).
+
+**41. Как проверялось, что всё работает?**
+Сборка через `.zed/build-run.ps1 -BuildOnly` с `-Wall -Wextra` — без
+предупреждений и ошибок. Запуск игры и ручной сценарий из отчёта: старт, полёт
+над башнями (включая `CrystalTower`), звезда → магия (синий `MagicPlane`,
+двойные очки), ракета, крушение (`BrokenPlane`), Esc. Отдельно проверены
+`Run only (C)` и пропуск компиляции при актуальном exe. Автотестов нет —
+проект графический Win32/GDI, это осознанный компромисс.
+
+**42. Какие известные компромиссы остались в проекте?**
+Глобальный `HDC hdc`; `hide()/moveTo()/getCollision*` не задействованы в
+цикле из-за двойной буферизации; методы в lowerCamelCase вместо `GetX`;
+хитбоксы пересчитываются в `main.cpp`; нет юнит-тестов; `Tower::ID` оставлен
+как запасное значение по умолчанию. Всё это можно честно перечислить —
+преподаватель любит, когда студент знает границы своего решения.
+
 ---
 
-## 12. Термины для быстрого вспомоминания
+## 14. Термины для быстрого вспоминания
 
 | Термин | Коротко |
 |---|---|
@@ -508,26 +1027,46 @@ private/protected + геттеры; наследование — `Location→Poi
 | Абстракция | описываем существенное, скрываем детали (`IPlane`) |
 | Полиморфизм | один вызов → разные реализации |
 | Статический полиморфизм | выбирается при компиляции (перегрузка, шаблоны) |
-| Динамический полиморфизм | выбирается при выполнении (virtual + vtable) |
-| Виртуальная функция | `virtual void f()` — вызов по типу объекта |
+| Динамический полиморфизм | выбирается при выполнении (`virtual` + vtable) |
+| Виртуальная функция | `virtual void f()` — вызов по реальному типу объекта |
 | Чисто виртуальная | `virtual void f() = 0` — обязательна реализация в потомке |
 | Абстрактный класс | класс с хотя бы одной чисто виртуальной функцией |
-| Интерфейс | класс только из чисто виртуальных методов |
+| Интерфейс | класс без данных из чисто виртуальных методов + виртуальный деструктор |
+| Множественное наследование | `class Plane : public Point, public IPlane` |
+| Вертикальное наследование | `Tower → MagicTower → CrystalTower` |
 | `override` | проверка, что метод действительно переопределяет виртуальный |
-| vptr / vtable | скрытый указатель на таблицу виртуальных методов |
+| `= default` | компилятор генерирует стандартную реализацию (деструктор) |
+| `virtual ~Base()` | корректное удаление наследника через указатель на базу |
+| vptr / vtable | скрытый указатель и таблица виртуальных методов |
 | Object slicing | потеря части объекта при копировании в базовый тип |
 | upcast | `Derived*` → `Base*` неявно; downcast — только cast |
+| include guard | `#ifndef X_H / #define X_H / #endif` — защита от повторного include |
+| `extern HDC hdc` | общий GDI-контекст рисования (наш сознательный компромисс) |
+| HitBox | `struct` из 4 `int` — экранный прямоугольник для коллизий |
+| Двойная буферизация | рисование в `hdcFrame`, затем один `BitBlt` на экран |
+| `-lgdi32 -luser32` | библиотеки Windows API, нужные для GDI и окна |
 
 ---
 
-## 13. Что показать на защите (последовательность)
+## 15. Что показать на защите (последовательность)
 
-1. Открыть `base/Location.h` → `base/Point.h` → `planes/Plane.h` →
-   `planes/MagicPlane.h` — показать цепочку наследования и `override`.
-2. Показать `IPlane` и объяснить интерфейс + множественное наследование.
-3. Показать `main.cpp`: `initializeTowers()` — создаются три разных типа в
-   `Tower*`; цикл `towers[i]->show()` — динамический полиморфизм.
+1. Открыть `base/Location.h` → `base/Point.h` → `planes/IPlane.h` →
+   `planes/Plane.h` → `planes/MagicPlane.h` — показать цепочку наследования,
+   интерфейс, множественное наследование и `override`.
+2. Показать `towers/Tower.h` → `MagicTower.h` → `CrystalTower.h` — веер и
+   вертикаль башен, `getID()`, `SmallTower::hide()`.
+3. Показать `main.cpp`: `initializeTowers()` — четыре разных типа в `Tower*`;
+   `towerHitBox` — виртуальный `getID()`; цикл `towers[i]->show()` —
+   динамический полиморфизм.
 4. Показать `drawRotated(Plane*)` и `delete` в конце — полиморфизм и виртуальные
    деструкторы.
-5. Показать хитбоксы и объяснить, почему они не совпадают с базовыми геттерами.
-6. Запустить игру: прыжок, звёздочка → магия, ракета, удар → обломки, ESC.
+5. Показать `planeHitBox`/`towerHitBox`/`starHitBox`/`rocketHitBox` и объяснить,
+   почему они не совпадают с базовыми геттерами (поворот, ромб, корпус без
+   шпиля).
+6. Показать `.zed/build-run.ps1` и `tasks.json`: сборка без CMake/Ninja,
+   F5-пропуск компиляции, `Run only (C)`.
+7. Запустить игру: прыжок, пролёт над башнями (включая `CrystalTower`),
+   звёздочка → магия (синий самолёт, x2 очки), ракета, удар → обломки, ESC.
+8. При необходимости открыть `Курсовая GOTYFlight.docx`: титул → задание →
+   архитектура с листингами → UML → описание интерфейса и матрица состояний →
+   7 шагов со скриншотами → вывод → Приложение А.

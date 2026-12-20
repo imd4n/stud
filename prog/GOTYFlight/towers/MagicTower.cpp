@@ -1,5 +1,5 @@
 #include "MagicTower.h"
-#include <wingdi.h>
+#include <windows.h>
 
 extern HDC hdc;
 
@@ -9,8 +9,6 @@ MagicTower::MagicTower(int _x, int _y) : Tower(_x, _y) {
   setHeight(450);
   setCollisionX(-10);
   setCollisionY(-450);
-
-  ID = 1;
 }
 
 MagicTower::~MagicTower() {}
