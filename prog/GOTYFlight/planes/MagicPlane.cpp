@@ -1,5 +1,5 @@
 #include "MagicPlane.h"
-#include <wingdi.h>
+#include <windows.h>
 
 extern HDC hdc;
 
@@ -40,14 +40,12 @@ void MagicPlane::fuselage(bool f) {
   SelectObject(hdc, glowPen);
 
   // Левый двигатель
-  //Ellipse(hdc, x - 85, y + 35, x - 75, y + 45);
   MoveToEx(hdc, x - 80, y + 45, NULL);
   LineTo(hdc, x - 80, y + 55);
   MoveToEx(hdc, x - 85, y + 48, NULL);
   LineTo(hdc, x - 75, y + 48);
 
   // Правый двигатель
-  //Ellipse(hdc, x + 75, y + 35, x + 85, y + 45);
   MoveToEx(hdc, x + 80, y + 45, NULL);
   LineTo(hdc, x + 80, y + 55);
   MoveToEx(hdc, x + 75, y + 48, NULL);

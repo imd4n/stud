@@ -1,15 +1,8 @@
 #ifndef PLANE_H
 #define PLANE_H
 
+#include "IPlane.h"
 #include "Point.h"
-
-// Интерфейс рисунка самолёта: фюзеляж, крылья и хвост.
-class IPlane {
-public:
-  virtual void fuselage(bool f) = 0;
-  virtual void wings(bool f) = 0;
-  virtual void hvost(bool f) = 0;
-};
 
 // Базовый самолёт: задаёт спрайт и хитбокс.
 class Plane : public Point, public IPlane {

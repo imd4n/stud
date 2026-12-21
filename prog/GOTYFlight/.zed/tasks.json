@@ -24,8 +24,8 @@
     "show_command": false
   },
   {
-    "label": "Configure (CMake)",
-    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$ZED_WORKTREE_ROOT/.zed/build-run.ps1\" -ConfigureOnly",
+    "label": "Run only (C)",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$ZED_WORKTREE_ROOT/.zed/build-run.ps1\" -RunOnly",
     "cwd": "$ZED_WORKTREE_ROOT",
     "save": "all",
     "reveal": "always",

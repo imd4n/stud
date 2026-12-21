@@ -1,13 +1,13 @@
 #include "Tower.h"
-#include <wingdi.h>
+#include <windows.h>
 
 extern HDC hdc;
 
 Tower::Tower(int _x, int _y) : Point(_x, _y) {
-  setWidth(100);
-  setHeight(450);
-  setCollisionX(-10);
-  setCollisionY(-450);
+  setWidth(80);
+  setHeight(400);
+  setCollisionX(0);
+  setCollisionY(-400);
 }
 
 Tower::~Tower() {}
@@ -114,15 +114,46 @@ void Tower::show() {
 }
 
 SmallTower::SmallTower(int _x, int _y) : Tower(_x, _y) {
-  setWidth(100);
-  setHeight(450);
-  setCollisionX(-10);
-  setCollisionY(-450);
-  ID = 2;
+  setWidth(80);
+  setHeight(400);
+  setCollisionX(0);
+  setCollisionY(-400);
 }
 
 void SmallTower::show() {
   HPEN towerPen = CreatePen(PS_SOLID, 2, RGB(70, 70, 90));
+  SelectObject(hdc, towerPen);
+
+  int towerWidth = 80;
+  int towerHeight = 400;
+  int baseHeight = 30;
+
+  // Фундамент
+  MoveToEx(hdc, x, y, NULL);
+  LineTo(hdc, x + towerWidth, y);
+  LineTo(hdc, x + towerWidth, y - baseHeight);
+  LineTo(hdc, x, y - baseHeight);
+  LineTo(hdc, x, y);
+
+  // Основная башня
+  int topWidth = towerWidth - 20;
+  MoveToEx(hdc, x, y - baseHeight, NULL);
+  LineTo(hdc, x + towerWidth, y - baseHeight);
+  LineTo(hdc, x + towerWidth / 2 + topWidth / 2, y - towerHeight);
+  LineTo(hdc, x + towerWidth / 2 - topWidth / 2, y - towerHeight);
+  LineTo(hdc, x, y - baseHeight);
+
+  for (int i = 1; i < 4; i++) {
+    int segX = x + i * (towerWidth / 4);
+    MoveToEx(hdc, segX, y - baseHeight, NULL);
+    LineTo(hdc, segX, y - towerHeight + 50);
+  }
+
+  DeleteObject(towerPen);
+}
+
+void SmallTower::hide() {
+  HPEN towerPen = CreatePen(PS_SOLID, 2, RGB(0, 0, 0));
   SelectObject(hdc, towerPen);
 
   int towerWidth = 80;

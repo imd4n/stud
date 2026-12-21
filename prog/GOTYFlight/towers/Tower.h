@@ -17,7 +17,7 @@ protected:
   void setCollisionX(int newX);
   void setCollisionY(int newY);
 
-  int ID = 0; // тип спрайта: 0 — обычный, 1 — магический, 2 — маленький
+  int ID = 0; // тип спрайта: 0 — обычный (переопределяется в потомках)
 
 public:
   Tower(int _x = 0, int _y = 0);
@@ -40,6 +40,8 @@ public:
   virtual ~SmallTower() = default;
 
   void show() override;
+  void hide() override;
+  int getID() override { return 2; }
 };
 
 #endif
