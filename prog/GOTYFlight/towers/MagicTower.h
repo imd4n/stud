@@ -11,7 +11,7 @@ public:
 
   void show() override;
   void hide() override;
-  int getID() override { return 1; }
+  int getID() override { return MAGIC_TOWER_ID; }
 };
 
 #endif

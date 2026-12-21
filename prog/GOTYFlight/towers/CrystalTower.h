@@ -11,7 +11,7 @@ public:
 
   void show() override;
   void hide() override;
-  int getID() override { return 3; }
+  int getID() override { return CRYSTAL_TOWER_ID; }
 };
 
 #endif

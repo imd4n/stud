@@ -3,7 +3,7 @@
 
 extern HDC hdc;
 
-Tower::Tower(int _x, int _y) : Point(_x, _y) {
+Tower::Tower(int _x, int _y) : Obstacle(_x, _y) {
   setWidth(80);
   setHeight(400);
   setCollisionX(0);
@@ -11,22 +11,6 @@ Tower::Tower(int _x, int _y) : Point(_x, _y) {
 }
 
 Tower::~Tower() {}
-
-void Tower::setWidth(int newWidth) { width = newWidth; }
-
-void Tower::setHeight(int newHeight) { height = newHeight; }
-
-void Tower::setCollisionX(int newX) { collisionX = newX; }
-
-void Tower::setCollisionY(int newY) { collisionY = newY; }
-
-int Tower::getHeight() { return height; }
-
-int Tower::getWidth() { return width; }
-
-int Tower::getCollisionX() { return x + collisionX; }
-
-int Tower::getCollisionY() { return y + collisionY; }
 
 void Tower::show() {
   HPEN towerPen = CreatePen(PS_SOLID, 2, RGB(70, 70, 90));

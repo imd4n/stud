@@ -25,4 +25,4 @@ const int planeX0 = playAreaLeft + (playAreaRight - playAreaLeft) / 2;
 //////////////////////
 const int TOWERS_NUM = 5;
 
-const int MAGIC_DURATION_MS = 5000; // длительность бессмертия (мс)
+const int MAGIC_DURATION_MS = 3000; // длительность бессмертия (мс)

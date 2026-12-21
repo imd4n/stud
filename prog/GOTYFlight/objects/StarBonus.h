@@ -1,26 +1,21 @@
 #ifndef STARBONUS_H
 #define STARBONUS_H
 
-#include "Point.h"
+#include "Obstacle.h"
 
 // Класс звёздочки (бонус)
-class StarBonus : public Point {
-private:
-  int width = 30;
-  int height = 30;
-
+class StarBonus : public Obstacle {
 public:
-  StarBonus(int x, int y) : Point(x, y) {}
+  StarBonus(int x, int y) : Obstacle(x, y) {
+    setWidth(30);
+    setHeight(30);
+  }
   ~StarBonus() override = default;
 
   void show() override;
   void hide() override;
 
-  // Методы для коллизии
-  int getCollisionX();
-  int getCollisionY();
-  int getWidth();
-  int getHeight();
+  int getID() override { return STAR_ID; }
 };
 
 #endif

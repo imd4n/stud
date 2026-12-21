@@ -7,7 +7,6 @@
  * Language      : C++21                                           *
  * Comment(s)    : Простой сайдскроллер. Самолёт падает и «прыгает» *
  *                 над башнями, которые едут справа налево.        *
- *                 Считаем удачные перелёты, а не столкновения.    *
  ******************************************************************/
 
 #include <chrono>
@@ -19,6 +18,7 @@
 
 #include <windows.h>
 
+#include "./obstacles/Obstacle.h"
 #include "./objects/StarBonus.h"
 #include "./objects/Rockets.h"
 #include "./planes/BrokenPlane.h"
@@ -37,6 +37,7 @@ HDC hdc; // глобальный контекст (переключается н
 // Физика прыжка: гравитация плюс импульс по нажатию.
 const int FLAP_START_Y = 300;   // стартовая высота самолёта
 const int SCROLL_SPEED = 5;     // скорость движения башен влево
+const int SIDE_SPEED = SCROLL_SPEED; // скорость бокового смещения A/D
 // Зазор считаем в ширинах дома: от одного до четырёх домов подряд.
 const int MIN_HOUSES_GAP = 1;
 const int MAX_HOUSES_GAP = 4;
@@ -46,8 +47,8 @@ const double FLAP_IMPULSE = -9.0;
 const double MAX_FALL_SPEED = 11.0;
 
 // Бонусы
-const int STAR_SPAWN_MS = 5000;   // как часто падает звёздочка
-const int ROCKET_SPAWN_MS = 7000; // как часто появляется ракета
+const int STAR_SPAWN_MS = 6000;   // как часто падает звёздочка
+const int ROCKET_SPAWN_MS = 4000; // как часто появляется ракета
 const int ROCKET_SPEED = 3 * SCROLL_SPEED; // ракета в 3 раза быстрее нас
 const int STAR_SPEED = ROCKET_SPEED; // звёздочка летит так же, но не убивает
 
@@ -56,8 +57,6 @@ bool gameRunning = true;
 int flightsOver = 0; // сколько раз пролетели сверху
 Plane *wreck = nullptr; // сломанный самолёт, появляется после удара
 
-StarBonus *star = nullptr;        // бонус-звёздочка
-Rockets *rocket = nullptr;        // вражеская ракета
 MagicPlane *magicPlane = nullptr; // спрайт на время бессмертия
 int frameCounter = 0;             // для мерцания магического самолёта
 
@@ -70,18 +69,39 @@ std::chrono::steady_clock::time_point magicEndTime; // пока не актив�
 // остаются в Plane, здесь добавляется только физика полёта.
 class FlappyPlane : public Plane {
 private:
+  int startX;      // стартовый центр корпуса: боковой сдвиг ограничен им
   double preciseY; // дробная координата для плавной гравитации
   double velocityY;
   bool crashed = false;
 
 public:
   FlappyPlane(int x, int y)
-      : Plane(x, y), preciseY(y), velocityY(0.0) {}
+      : Plane(x, y), startX(x), preciseY(y), velocityY(0.0) {}
 
   void flap() {
     if (crashed)
       return;
     velocityY = FLAP_IMPULSE;
+  }
+
+  // S: остановить текущий подъём, дальше снова действует гравитация.
+  void cancelJump() {
+    if (!crashed && velocityY < 0.0)
+      velocityY = 0.0;
+  }
+
+  // A/D: направление -1/+1; центр корпуса не уходит дальше чем на
+  // ширину корпуса (getWidth()) от стартовой позиции.
+  void moveSideways(int direction) {
+    if (crashed || direction == 0)
+      return;
+    const int maxOffset = getWidth();
+    int newX = getX() + direction * SIDE_SPEED;
+    if (newX < startX - maxOffset)
+      newX = startX - maxOffset;
+    else if (newX > startX + maxOffset)
+      newX = startX + maxOffset;
+    setX(newX);
   }
 
   void update(int groundY, bool invincible) {
@@ -125,9 +145,33 @@ public:
   bool isCrashed() const { return crashed; }
 };
 
-// --------------------- БАШНИ ---------------------
-Tower *towers[TOWERS_NUM] = {0};
-bool towerScored[TOWERS_NUM] = {false};
+// --------------------- ПРЕПЯТСТВИЯ (ВСЕ Obstacle) ---------------------
+// Один массив указателей на всю ветвь Obstacle: башни создаются при старте,
+// ракета и звёздочка занимают первый свободный слот и освобождают его,
+// улетев за экран или встретившись с самолётом.
+const int MAX_OBSTACLES = TOWERS_NUM + 2; // башни + ракета + звезда
+Obstacle *obstacles[MAX_OBSTACLES] = {0};
+bool obstacleScored[MAX_OBSTACLES] = {false}; // флаг пролёта (для башен)
+
+int findFreeObstacleSlot() {
+  for (int i = 0; i < MAX_OBSTACLES; i++)
+    if (obstacles[i] == nullptr)
+      return i;
+  return -1;
+}
+
+bool isTower(Obstacle *obstacle) {
+  return obstacle != nullptr &&
+         obstacle->getID() >= Obstacle::TOWER_ID &&
+         obstacle->getID() <= Obstacle::CRYSTAL_TOWER_ID;
+}
+
+bool hasObstacle(int id) {
+  for (int i = 0; i < MAX_OBSTACLES; i++)
+    if (obstacles[i] != nullptr && obstacles[i]->getID() == id)
+      return true;
+  return false;
+}
 
 // Расстояние между домами — случайное, но от MIN_HOUSES_GAP до
 // MAX_HOUSES_GAP ширин спрайта дома (то есть 1..4 дома).
@@ -142,29 +186,34 @@ int randomGap(int houseWidth) {
 void initializeTowers() {
   int x = playAreaRight + 80;
   for (int i = 0; i < TOWERS_NUM; i++) {
+    const int slot = findFreeObstacleSlot();
+    if (slot < 0)
+      break;
     switch (rand() % 4) {
     case 0:
-      towers[i] = new Tower(x, playAreaBottom);
+      obstacles[slot] = new Tower(x, playAreaBottom);
       break;
     case 1:
-      towers[i] = new MagicTower(x, playAreaBottom);
+      obstacles[slot] = new MagicTower(x, playAreaBottom);
       break;
     case 2:
-      towers[i] = new CrystalTower(x, playAreaBottom);
+      obstacles[slot] = new CrystalTower(x, playAreaBottom);
       break;
     default:
-      towers[i] = new SmallTower(x, playAreaBottom);
+      obstacles[slot] = new SmallTower(x, playAreaBottom);
       break;
     }
-    towerScored[i] = false;
-    x += towers[i]->getWidth() + randomGap(towers[i]->getWidth());
+    obstacleScored[slot] = false;
+    x += obstacles[slot]->getWidth() + randomGap(obstacles[slot]->getWidth());
   }
 }
 
 int rightmostTowerRight() {
   int rightmost = -100000;
-  for (int i = 0; i < TOWERS_NUM; i++) {
-    int r = towers[i]->getX() + towers[i]->getWidth();
+  for (int i = 0; i < MAX_OBSTACLES; i++) {
+    if (!isTower(obstacles[i]))
+      continue;
+    int r = obstacles[i]->getX() + obstacles[i]->getWidth();
     if (r > rightmost)
       rightmost = r;
   }
@@ -173,10 +222,10 @@ int rightmostTowerRight() {
 
 // Ушедшую за экран башню возвращаем справа и сбрасываем ей «пролёт».
 void recycleTower(int index) {
-  towers[index]->setX(rightmostTowerRight() +
-                      randomGap(towers[index]->getWidth()));
-  towers[index]->setY(playAreaBottom); // основание всегда стоит на земле
-  towerScored[index] = false;
+  obstacles[index]->setX(rightmostTowerRight() +
+                         randomGap(obstacles[index]->getWidth()));
+  obstacles[index]->setY(playAreaBottom); // основание всегда стоит на земле
+  obstacleScored[index] = false;
 }
 
 // --------------------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---------------------
@@ -205,8 +254,9 @@ HitBox planeHitBox(Plane *p) {
 
 // Корпус обычной башни рисуется от y-400 до y, магической и хрустальной —
 // от y-450. Тонкие шпиль и кристалл в хитбокс не включаем.
-HitBox towerHitBox(Tower *t) {
-  const bool magic = (t->getID() == 1 || t->getID() == 3);
+HitBox towerHitBox(Obstacle *t) {
+  const bool magic = (t->getID() == Obstacle::MAGIC_TOWER_ID ||
+                      t->getID() == Obstacle::CRYSTAL_TOWER_ID);
   const int bodyWidth = magic ? 100 : 80;
   const int bodyHeight = magic ? 450 : 400;
   return {t->getX(), t->getY() - bodyHeight, t->getX() + bodyWidth, t->getY()};
@@ -214,16 +264,32 @@ HitBox towerHitBox(Tower *t) {
 
 // Звёздочка рисуется ромбом вокруг своей точки, а геттеры базового класса
 // считают хитбокс от неё вправо — поэтому задаём его здесь по рисунку.
-HitBox starHitBox(StarBonus *s) {
+HitBox starHitBox(Obstacle *s) {
   return {s->getX() - 15, s->getY() - 15, s->getX() + 15, s->getY() + 15};
 }
 
 // Спрайт ракеты повёрнут горизонтально, поэтому и хитбокс берём по нему.
-HitBox rocketHitBox(Rockets *r) {
+HitBox rocketHitBox(Obstacle *r) {
   const int centerX = r->getX() + r->getWidth() / 2;
   const int centerY = r->getY() + r->getHeight() / 2;
   return {centerX - r->getHeight() / 2, centerY - r->getWidth() / 2,
           centerX + r->getHeight() / 2, centerY + r->getWidth() / 2};
+}
+
+// Единая коллизия в main: принимает ветвь самолёта и ветвь препятствий,
+// вид препятствия выбирает по виртуальному getID().
+bool isCollision(Plane *plane, Obstacle *obstacle) {
+  if (obstacle == nullptr)
+    return false;
+  HitBox obstacleBox;
+  const int id = obstacle->getID();
+  if (id == Obstacle::ROCKET_ID)
+    obstacleBox = rocketHitBox(obstacle);
+  else if (id == Obstacle::STAR_ID)
+    obstacleBox = starHitBox(obstacle);
+  else
+    obstacleBox = towerHitBox(obstacle);
+  return intersect(planeHitBox(plane), obstacleBox);
 }
 
 // Поворачиваем спрайт на 90° по часовой стрелке: нос самолёта смотрит
@@ -255,7 +321,7 @@ void drawRotated(Plane *obj) {
 
 // Ракета в базовом классе нарисована вертикальным прямоугольником, а летит
 // она горизонтально. Поворачиваем её матрицей GDI, чтобы не выглядела боком.
-void drawRocket(Rockets *r) {
+void drawRocket(Obstacle *r) {
   const int centerX = r->getX() + r->getWidth() / 2;
   const int centerY = r->getY() + r->getHeight() / 2;
 
@@ -385,7 +451,8 @@ int main() {
   magicPlane = new MagicPlane(0, 0); // рисуем только во время бессмертия
   initializeTowers();
 
-  bool prevFlapDown = false;
+  bool prevJumpDown = false;
+  bool prevCancelDown = false;
   const std::chrono::milliseconds frameDuration(1000 / GAME_FPS);
   auto lastTime = std::chrono::steady_clock::now();
 
@@ -421,83 +488,105 @@ int main() {
       // Магия держится до истечения таймера; в этот период мы неуязвимы.
       const bool magicActive = now < magicEndTime;
 
-      // ---------- УПРАВЛЕНИЕ: прыжок по нажатию ----------
-      bool flapDown = KEY_DOWN(VK_SPACE) || KEY_DOWN(VK_UP) || KEY_DOWN('W');
-      if (flapDown && !prevFlapDown && !bird->isCrashed())
+      // ---------- УПРАВЛЕНИЕ WASD ----------
+      // W — прыжок по моменту нажатия; S — отмена текущего прыжка;
+      // A/D — боковое движение в пределах ширины корпуса от старта.
+      bool jumpDown = KEY_DOWN('W');
+      if (jumpDown && !prevJumpDown && !bird->isCrashed())
         bird->flap();
-      prevFlapDown = flapDown;
+      prevJumpDown = jumpDown;
+
+      bool cancelDown = KEY_DOWN('S');
+      if (cancelDown && !prevCancelDown && !bird->isCrashed())
+        bird->cancelJump();
+      prevCancelDown = cancelDown;
+
+      const int sideDir = (KEY_DOWN('D') ? 1 : 0) - (KEY_DOWN('A') ? 1 : 0);
+      if (!bird->isCrashed())
+        bird->moveSideways(sideDir);
 
       // ---------- ДВИЖЕНИЕ ----------
       if (!bird->isCrashed()) {
         bird->update(playAreaBottom, magicActive);
         const HitBox birdBox = planeHitBox(bird);
 
-        // Звёздочка вылетает справа и летит на нас, как ракета, только
-        // при встрече не убивает, а включает бессмертие.
+        // Звёздочка и ракета занимают первый свободный слот массива, если
+        // такого объекта ещё нет: летят справа налево, но звезда при встрече
+        // не убивает, а включает бессмертие.
         auto starElapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
                                now - starSpawnTime)
                                .count();
-        if (star == nullptr && starElapsed >= STAR_SPAWN_MS) {
-          int y = playAreaTop + 40 +
-                  rand() % (playAreaBottom / 2 - 80);
-          star = new StarBonus(playAreaRight + 10, y);
-          starSpawnTime = now;
-        }
-        if (star) {
-          star->setX(star->getX() - STAR_SPEED);
-          if (starHitBox(star).right < playAreaLeft) {
-            delete star;
-            star = nullptr;
-          } else if (intersect(birdBox, starHitBox(star))) {
-            delete star;
-            star = nullptr;
-            magicEndTime = now + std::chrono::milliseconds(MAGIC_DURATION_MS);
+        if (!hasObstacle(Obstacle::STAR_ID) && starElapsed >= STAR_SPAWN_MS) {
+          const int slot = findFreeObstacleSlot();
+          if (slot >= 0) {
+            int y = playAreaTop + 40 +
+                    rand() % (playAreaBottom / 2 - 80);
+            obstacles[slot] = new StarBonus(playAreaRight + 10, y);
+            starSpawnTime = now;
           }
         }
 
-        // Ракета появляется справа в верхней половине окна и летит на нас —
-        // справа налево, в 3 раза быстрее движения домов.
         auto rocketElapsed =
             std::chrono::duration_cast<std::chrono::milliseconds>(
                 now - rocketSpawnTime)
                 .count();
-        if (rocket == nullptr && rocketElapsed >= ROCKET_SPAWN_MS) {
-          int y = playAreaTop + 40 +
-                  rand() % (playAreaBottom / 2 - 80);
-          rocket = new Rockets(playAreaRight + 10, y);
-          rocketSpawnTime = now;
-        }
-        if (rocket) {
-          rocket->setX(rocket->getX() - ROCKET_SPEED);
-          if (rocket->getX() + rocket->getWidth() < playAreaLeft) {
-            delete rocket;
-            rocket = nullptr;
-          } else if (!magicActive && intersect(birdBox, rocketHitBox(rocket))) {
-            bird->crash();
+        if (!hasObstacle(Obstacle::ROCKET_ID) &&
+            rocketElapsed >= ROCKET_SPAWN_MS) {
+          const int slot = findFreeObstacleSlot();
+          if (slot >= 0) {
+            int y = playAreaTop + 40 +
+                    rand() % (playAreaBottom / 2 - 80);
+            obstacles[slot] = new Rockets(playAreaRight + 10, y);
+            rocketSpawnTime = now;
           }
         }
 
-        for (int i = 0; i < TOWERS_NUM; i++) {
-          // Башни едут справа налево.
-          towers[i]->setX(towers[i]->getX() - SCROLL_SPEED);
-
-          const HitBox towerBox = towerHitBox(towers[i]);
-
-          if (towerBox.right < playAreaLeft) {
-            recycleTower(i);
-            // Новый дом появился справа — старый хитбокс больше недействителен.
+        // Движение и коллизии всей ветви Obstacle одним циклом по массиву;
+        // поведение выбирается по виртуальному getID() реального объекта.
+        for (int i = 0; i < MAX_OBSTACLES; i++) {
+          Obstacle *obstacle = obstacles[i];
+          if (obstacle == nullptr)
             continue;
-          }
+          const int id = obstacle->getID();
+          obstacle->moveLeft(isTower(obstacle)     ? SCROLL_SPEED
+                             : id == Obstacle::STAR_ID ? STAR_SPEED
+                                                       : ROCKET_SPEED);
 
-          // Пролетели сверху: в магии каждый дом даёт двойные очки.
-          if (!towerScored[i] && towerBox.right < birdBox.left) {
-            towerScored[i] = true;
-            flightsOver += magicActive ? 2 : 1;
-          }
+          if (id == Obstacle::STAR_ID) {
+            if (starHitBox(obstacle).right < playAreaLeft) {
+              delete obstacle;
+              obstacles[i] = nullptr;
+            } else if (isCollision(bird, obstacle)) {
+              delete obstacle;
+              obstacles[i] = nullptr;
+              magicEndTime = now + std::chrono::milliseconds(MAGIC_DURATION_MS);
+            }
+          } else if (id == Obstacle::ROCKET_ID) {
+            if (obstacle->getX() + obstacle->getWidth() < playAreaLeft) {
+              delete obstacle;
+              obstacles[i] = nullptr;
+            } else if (!magicActive && isCollision(bird, obstacle)) {
+              bird->crash();
+            }
+          } else {
+            const HitBox towerBox = towerHitBox(obstacle);
 
-          // Врезались — залёт закончен (в магии башни не страшны).
-          if (!magicActive && intersect(birdBox, towerBox))
-            bird->crash();
+            if (towerBox.right < playAreaLeft) {
+              recycleTower(i);
+              // Новый дом появился справа — старый хитбокс недействителен.
+              continue;
+            }
+
+            // Пролетели сверху: в магии каждый дом даёт двойные очки.
+            if (!obstacleScored[i] && towerBox.right < birdBox.left) {
+              obstacleScored[i] = true;
+              flightsOver += magicActive ? 2 : 1;
+            }
+
+            // Врезались — залёт закончен (в магии башни не страшны).
+            if (!magicActive && isCollision(bird, obstacle))
+              bird->crash();
+          }
         }
       }
 
@@ -506,13 +595,15 @@ int main() {
         wreck = new BrokenPlane(bird->getX(), bird->getY());
 
       // ---------- ОТРИСОВКА ----------
-      for (int i = 0; i < TOWERS_NUM; i++)
-        towers[i]->show();
-
-      if (star)
-        star->show();
-      if (rocket)
-        drawRocket(rocket);
+      // Один цикл по всей ветви Obstacle; ракета дополнительно повёрнута.
+      for (int i = 0; i < MAX_OBSTACLES; i++) {
+        if (obstacles[i] == nullptr)
+          continue;
+        if (obstacles[i]->getID() == Obstacle::ROCKET_ID)
+          drawRocket(obstacles[i]);
+        else
+          obstacles[i]->show();
+      }
 
       if (wreck) {
         drawRotated(wreck);
@@ -543,11 +634,9 @@ int main() {
   // --------------------- ОСВОБОЖДЕНИЕ РЕСУРСОВ ---------------------
   delete bird;
   delete wreck;
-  delete star;
-  delete rocket;
   delete magicPlane;
-  for (int i = 0; i < TOWERS_NUM; i++)
-    delete towers[i];
+  for (int i = 0; i < MAX_OBSTACLES; i++)
+    delete obstacles[i];
 
   SelectObject(hdcBack, oldBackBmp);
   DeleteObject(backBmp);

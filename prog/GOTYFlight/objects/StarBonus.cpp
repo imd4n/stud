@@ -26,7 +26,3 @@ void StarBonus::hide() {
   DeleteObject(brush);
 }
 
-int StarBonus::getCollisionX() { return x; }
-int StarBonus::getCollisionY() { return y; }
-int StarBonus::getWidth() { return width; }
-int StarBonus::getHeight() { return height; }

@@ -28,6 +28,7 @@ $sources = @(
     (Join-Path $Root 'main.cpp'),
     (Join-Path $Root 'base\Location.cpp'),
     (Join-Path $Root 'base\Point.cpp'),
+    (Join-Path $Root 'obstacles\Obstacle.cpp'),
     (Join-Path $Root 'planes\Plane.cpp'),
     (Join-Path $Root 'planes\MagicPlane.cpp'),
     (Join-Path $Root 'planes\BrokenPlane.cpp'),
@@ -46,7 +47,7 @@ if ($RunOnly) {
     $needBuild = $false
 }
 elseif (-not $BuildOnly -and (Test-Path -LiteralPath $exe)) {
-    $headerPaths = @('base','objects','planes','towers') | ForEach-Object {
+    $headerPaths = @('base','obstacles','objects','planes','towers') | ForEach-Object {
         Get-ChildItem -Path (Join-Path $Root $_) -Filter '*.h' -File |
             Select-Object -ExpandProperty FullName
     }
@@ -70,6 +71,7 @@ if ($needBuild) {
     Write-Host '==> Compiling GOTYFlight' -ForegroundColor Cyan
     & $gpp.Source -std=c++17 -O2 -g -Wall -Wextra `
         -I (Join-Path $Root 'base') `
+        -I (Join-Path $Root 'obstacles') `
         -I (Join-Path $Root 'objects') `
         -I (Join-Path $Root 'planes') `
         -I (Join-Path $Root 'towers') `
