@@ -13,26 +13,26 @@ private:
   int collisionY;
 
 protected:
-  void setWidth(int newWidth);
-  void setHeight(int newHeight);
-  void setCollisionX(int newX);
-  void setCollisionY(int newY);
+  void SetWidth(int newWidth);
+  void SetHeight(int newHeight);
+  void SetCollisionX(int newX);
+  void SetCollisionY(int newY);
 
 public:
-  void fuselage(bool f) override;
-  void wings(bool f) override;
-  void hvost(bool f) override;
+  void Fuselage(bool f) override;
+  void Wings(bool f) override;
+  void Hvost(bool f) override;
 
   Plane(int _x = 0, int _y = 0);
-  virtual ~Plane();
+  ~Plane() override;
 
-  virtual void show() override;
-  virtual void hide() override;
+  void Show() override;
+  void Hide() override;
 
-  int getWidth();
-  int getHeight();
-  int getCollisionX();
-  int getCollisionY();
+  int GetWidth();
+  int GetHeight();
+  int GetCollisionX();
+  int GetCollisionY();
 };
 
 #endif

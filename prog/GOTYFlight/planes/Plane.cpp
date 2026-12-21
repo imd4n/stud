@@ -3,7 +3,7 @@
 
 extern HDC hdc;
 
-void Plane::fuselage(bool f) {
+void Plane::Fuselage(bool f) {
   HPEN pen = CreatePen(PS_SOLID, 2,
                        f ? RGB(255, 255, 255) : RGB(0, 0, 0));
   SelectObject(hdc, pen);
@@ -29,7 +29,7 @@ void Plane::fuselage(bool f) {
   DeleteObject(pen);
 }
 
-void Plane::wings(bool f) {
+void Plane::Wings(bool f) {
   HPEN pen = CreatePen(PS_SOLID, 2,
                        f ? RGB(255, 255, 255) : RGB(0, 0, 0));
   SelectObject(hdc, pen);
@@ -55,7 +55,7 @@ void Plane::wings(bool f) {
   DeleteObject(pen);
 }
 
-void Plane::hvost(bool f) {
+void Plane::Hvost(bool f) {
   HPEN pen = CreatePen(PS_SOLID, 2,
                        f ? RGB(255, 255, 255) : RGB(0, 0, 0));
   SelectObject(hdc, pen);
@@ -79,38 +79,37 @@ void Plane::hvost(bool f) {
 }
 
 Plane::Plane(int _x, int _y) : Point(_x, _y) {
-  setWidth(90);
-  setHeight(103);
-  setCollisionX(-45);
-  setCollisionY(0);
+  SetWidth(90);
+  SetHeight(103);
+  SetCollisionX(-45);
+  SetCollisionY(0);
 }
 
 Plane::~Plane() {}
 
-void Plane::setWidth(int newWidth) { width = newWidth; }
+void Plane::SetWidth(int newWidth) { width = newWidth; }
 
-void Plane::setHeight(int newHeight) { height = newHeight; }
+void Plane::SetHeight(int newHeight) { height = newHeight; }
 
-void Plane::setCollisionX(int newX) { collisionX = newX; }
+void Plane::SetCollisionX(int newX) { collisionX = newX; }
 
-void Plane::setCollisionY(int newY) { collisionY = newY; }
+void Plane::SetCollisionY(int newY) { collisionY = newY; }
 
-int Plane::getHeight() { return height; }
+int Plane::GetHeight() { return height; }
 
-int Plane::getWidth() { return width; }
+int Plane::GetWidth() { return width; }
 
-int Plane::getCollisionX() { return x + collisionX; }
+int Plane::GetCollisionX() { return x + collisionX; }
 
-int Plane::getCollisionY() { return y + collisionY; }
+int Plane::GetCollisionY() { return y + collisionY; }
 
-void Plane::show() {
-  fuselage(true);
-  wings(true);
-  hvost(true);
+void Plane::Show() {
+  SetVisible(true);
+  Fuselage(true);
+  Wings(true);
+  Hvost(true);
 }
 
-void Plane::hide() {
-  fuselage(false);
-  wings(false);
-  hvost(false);
-}
+// Кадр каждый раз собирается из фона (двойная буферизация), поэтому
+// Hide только снимает флаг видимости неактивного скина.
+void Plane::Hide() { SetVisible(false); }

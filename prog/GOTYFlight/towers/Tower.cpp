@@ -4,15 +4,15 @@
 extern HDC hdc;
 
 Tower::Tower(int _x, int _y) : Obstacle(_x, _y) {
-  setWidth(80);
-  setHeight(400);
-  setCollisionX(0);
-  setCollisionY(-400);
+  SetWidth(80);
+  SetHeight(400);
+  SetCollisionX(0);
+  SetCollisionY(-400);
 }
 
 Tower::~Tower() {}
 
-void Tower::show() {
+void Tower::Show() {
   HPEN towerPen = CreatePen(PS_SOLID, 2, RGB(70, 70, 90));
   SelectObject(hdc, towerPen);
 
@@ -98,13 +98,13 @@ void Tower::show() {
 }
 
 SmallTower::SmallTower(int _x, int _y) : Tower(_x, _y) {
-  setWidth(80);
-  setHeight(400);
-  setCollisionX(0);
-  setCollisionY(-400);
+  SetWidth(80);
+  SetHeight(400);
+  SetCollisionX(0);
+  SetCollisionY(-400);
 }
 
-void SmallTower::show() {
+void SmallTower::Show() {
   HPEN towerPen = CreatePen(PS_SOLID, 2, RGB(70, 70, 90));
   SelectObject(hdc, towerPen);
 
@@ -136,7 +136,7 @@ void SmallTower::show() {
   DeleteObject(towerPen);
 }
 
-void SmallTower::hide() {
+void SmallTower::Hide() {
   HPEN towerPen = CreatePen(PS_SOLID, 2, RGB(0, 0, 0));
   SelectObject(hdc, towerPen);
 
@@ -168,7 +168,7 @@ void SmallTower::hide() {
   DeleteObject(towerPen);
 }
 
-void Tower::hide() {
+void Tower::Hide() {
   HPEN towerPen = CreatePen(PS_SOLID, 2, RGB(0, 0, 0));
   SelectObject(hdc, towerPen);
 

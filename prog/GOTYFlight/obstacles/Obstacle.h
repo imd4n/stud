@@ -5,7 +5,7 @@
 
 // Ветвь препятствий: объекты, которые приближаются к самолёту справа.
 // Башни и ракета опасны, звёздочка из той же ветви даёт бессмертие.
-// Класс остаётся абстрактным: show()/hide()/getID() реализуют потомки.
+// Класс остаётся абстрактным: Show()/Hide()/GetID() реализуют потомки.
 class Obstacle : public Point {
 public:
   // Единые идентификаторы типов ветви (для коллизий в main).
@@ -23,24 +23,24 @@ private:
   int collisionY = 0;
 
 protected:
-  void setWidth(int newWidth);
-  void setHeight(int newHeight);
-  void setCollisionX(int newX);
-  void setCollisionY(int newY);
+  void SetWidth(int newWidth);
+  void SetHeight(int newHeight);
+  void SetCollisionX(int newX);
+  void SetCollisionY(int newY);
 
 public:
   Obstacle(int _x, int _y);
-  virtual ~Obstacle();
+  ~Obstacle() override;
 
   // Общее для ветви движение справа налево на заданной скорости.
-  void moveLeft(int speed);
+  void MoveLeft(int speed);
 
-  virtual int getID() = 0;
+  virtual int GetID() = 0;
 
-  int getWidth();
-  int getHeight();
-  int getCollisionX();
-  int getCollisionY();
+  int GetWidth();
+  int GetHeight();
+  int GetCollisionX();
+  int GetCollisionY();
 };
 
 #endif

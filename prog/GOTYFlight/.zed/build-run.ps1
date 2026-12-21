@@ -32,6 +32,7 @@ $sources = @(
     (Join-Path $Root 'planes\Plane.cpp'),
     (Join-Path $Root 'planes\MagicPlane.cpp'),
     (Join-Path $Root 'planes\BrokenPlane.cpp'),
+    (Join-Path $Root 'planes\FlappyPlane.cpp'),
     (Join-Path $Root 'objects\Rockets.cpp'),
     (Join-Path $Root 'objects\StarBonus.cpp'),
     (Join-Path $Root 'towers\Tower.cpp'),

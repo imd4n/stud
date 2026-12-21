@@ -7,11 +7,11 @@
 class MagicTower : public Tower {
 public:
   MagicTower(int _x = 0, int _y = 0);
-  virtual ~MagicTower();
+  ~MagicTower() override;
 
-  void show() override;
-  void hide() override;
-  int getID() override { return MAGIC_TOWER_ID; }
+  void Show() override;
+  void Hide() override;
+  int GetID() override { return MAGIC_TOWER_ID; }
 };
 
 #endif

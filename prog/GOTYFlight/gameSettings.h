@@ -20,6 +20,12 @@ const int playAreaRight = windowW;
 //////////////////////////
 const int planeX0 = playAreaLeft + (playAreaRight - playAreaLeft) / 2;
 
+// Физика прыжка FlappyPlane: гравитация плюс импульс по нажатию W.
+const double FLAP_IMPULSE = -9.0;
+const double GRAVITY = 0.55;
+const double MAX_FALL_SPEED = 11.0;
+const int SIDE_SPEED = 5; // скорость бокового смещения A/D
+
 //////////////////////
 // Настройки домов  //
 //////////////////////

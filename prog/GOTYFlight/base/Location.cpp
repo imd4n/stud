@@ -10,9 +10,9 @@ Location::Location(int _x, int _y) {
 Location::~Location() {}
 
 // Геттеры
-int Location::getX() { return x; }
-int Location::getY() { return y; }
+int Location::GetX() { return x; }
+int Location::GetY() { return y; }
 
 // Сеттеры
-void Location::setX(int newX) { x = newX; }
-void Location::setY(int newY) { y = newY; }
+void Location::SetX(int newX) { x = newX; }
+void Location::SetY(int newY) { y = newY; }

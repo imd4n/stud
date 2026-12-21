@@ -7,12 +7,12 @@
 class Rockets : public Obstacle {
 public:
   Rockets(int _x, int _y);
-  ~Rockets() = default;
+  ~Rockets() override = default;
 
-  void show() override;
-  void hide() override;
+  void Show() override;
+  void Hide() override;
 
-  int getID() override { return ROCKET_ID; }
+  int GetID() override { return ROCKET_ID; }
 };
 
 #endif

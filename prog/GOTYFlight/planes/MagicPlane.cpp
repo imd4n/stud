@@ -3,7 +3,7 @@
 
 extern HDC hdc;
 
-void MagicPlane::fuselage(bool f) {
+void MagicPlane::Fuselage(bool f) {
   HPEN thickPen;
   if (f) 
     thickPen = CreatePen(PS_SOLID, 3, RGB(0, 100, 200));
@@ -94,7 +94,7 @@ void MagicPlane::fuselage(bool f) {
   DeleteObject(starPen);
 }
 
-void MagicPlane::wings(bool f) {
+void MagicPlane::Wings(bool f) {
   HPEN thickPen;
   if (f) 
     thickPen = CreatePen(PS_SOLID, 3, RGB(0, 100, 200));
@@ -116,7 +116,7 @@ void MagicPlane::wings(bool f) {
   DeleteObject(thickPen);
 }
 
-void MagicPlane::hvost(bool f) {
+void MagicPlane::Hvost(bool f) {
   HPEN thickPen;
   if (f) 
     thickPen = CreatePen(PS_SOLID, 3, RGB(0, 100, 200));
@@ -158,10 +158,10 @@ void MagicPlane::hvost(bool f) {
 }
 
 MagicPlane::MagicPlane(int _x, int _y) : Plane(_x, _y) {
-  setHeight(175);
-  setWidth(175);
-  setCollisionX(-85);
-  setCollisionY(-25);
+  SetHeight(175);
+  SetWidth(175);
+  SetCollisionX(-85);
+  SetCollisionY(-25);
 }
 
 MagicPlane::~MagicPlane() {}

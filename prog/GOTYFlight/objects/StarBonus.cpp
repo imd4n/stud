@@ -4,7 +4,7 @@
 
 extern HDC hdc;
 
-void StarBonus::show() {
+void StarBonus::Show() {
   HPEN pen = CreatePen(PS_SOLID, 2, RGB(255, 255, 0));
   HBRUSH brush = CreateSolidBrush(RGB(255, 255, 0));
   SelectObject(hdc, pen);
@@ -15,7 +15,7 @@ void StarBonus::show() {
   DeleteObject(brush);
 }
 
-void StarBonus::hide() {
+void StarBonus::Hide() {
   HPEN pen = CreatePen(PS_SOLID, 2, RGB(0, 0, 0));
   HBRUSH brush = CreateSolidBrush(RGB(0, 0, 0));
   SelectObject(hdc, pen);

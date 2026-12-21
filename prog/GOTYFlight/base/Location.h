@@ -12,12 +12,12 @@ public:
     virtual ~Location(); // Деструктор (очистка памяти)
 
     // Геттеры
-    int getX();
-    int getY();
+    int GetX();
+    int GetY();
 
     // Сеттеры
-    void setX(int newX);
-    void setY(int newY);
+    void SetX(int newX);
+    void SetY(int newY);
 }; // class Location
 
 #endif

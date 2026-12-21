@@ -7,15 +7,15 @@
 class StarBonus : public Obstacle {
 public:
   StarBonus(int x, int y) : Obstacle(x, y) {
-    setWidth(30);
-    setHeight(30);
+    SetWidth(30);
+    SetHeight(30);
   }
   ~StarBonus() override = default;
 
-  void show() override;
-  void hide() override;
+  void Show() override;
+  void Hide() override;
 
-  int getID() override { return STAR_ID; }
+  int GetID() override { return STAR_ID; }
 };
 
 #endif

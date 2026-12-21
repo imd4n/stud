@@ -5,15 +5,15 @@ extern HDC hdc;
 
 CrystalTower::CrystalTower(int _x, int _y) : MagicTower(_x, _y) {
   /* Создание коллизии */
-  setWidth(100);
-  setHeight(450);
-  setCollisionX(-10);
-  setCollisionY(-450);
+  SetWidth(100);
+  SetHeight(450);
+  SetCollisionX(-10);
+  SetCollisionY(-450);
 }
 
 CrystalTower::~CrystalTower() {}
 
-void CrystalTower::show() {
+void CrystalTower::Show() {
   // Установка пера для контура башни - градиент от фиолетового к синему
   HPEN towerPen = CreatePen(PS_SOLID, 3, RGB(40, 130, 150));
   HPEN oldPen = (HPEN)SelectObject(hdc, towerPen);
@@ -102,7 +102,7 @@ void CrystalTower::show() {
   DeleteObject(windowPen);
 }
 
-void CrystalTower::hide() {
+void CrystalTower::Hide() {
   // Установка пера для контура башни - градиент от фиолетового к синему
   HPEN towerPen = CreatePen(PS_SOLID, 3, RGB(0, 0, 0));
   HPEN oldPen = (HPEN)SelectObject(hdc, towerPen);

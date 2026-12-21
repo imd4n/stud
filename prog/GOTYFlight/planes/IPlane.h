@@ -6,9 +6,9 @@ class IPlane {
 public:
   virtual ~IPlane() = default;
 
-  virtual void fuselage(bool f) = 0;
-  virtual void wings(bool f) = 0;
-  virtual void hvost(bool f) = 0;
+  virtual void Fuselage(bool f) = 0;
+  virtual void Wings(bool f) = 0;
+  virtual void Hvost(bool f) = 0;
 };
 
 #endif

@@ -5,15 +5,21 @@
 
 // Потомок "точка"
 class Point : public Location {
+protected:
+  bool Visible = false; // виден ли объект сейчас (активный скин самолёта)
+
 public:
   Point(int _x, int _y);                 // Конструктор
-  virtual ~Point();                       // Деструктор
+  ~Point() override;                       // Деструктор
+
+  bool IsVisible();
+  void SetVisible(bool newVisible);
 
   // Функции для работы с точкой
-  virtual void show() = 0; // Показать точку
-  virtual void hide() = 0; // Скрыть точку
+  virtual void Show() = 0; // Показать точку
+  virtual void Hide() = 0; // Скрыть точку
 
-  void moveTo(int newX, int newY); // Перемещение
+  void MoveTo(int newX, int newY); // Перемещение
 }; // class Point
 
 #endif

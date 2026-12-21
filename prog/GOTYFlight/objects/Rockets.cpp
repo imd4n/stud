@@ -4,22 +4,22 @@
 extern HDC hdc;
 
 Rockets::Rockets(int _x, int _y) : Obstacle(_x, _y) {
-  setCollisionX(0);
-  setCollisionY(0);
-  setWidth(10);
-  setHeight(20);
+  SetCollisionX(0);
+  SetCollisionY(0);
+  SetWidth(10);
+  SetHeight(20);
 }
 
-void Rockets::show() {
+void Rockets::Show() {
   HBRUSH brush = CreateSolidBrush(RGB(255, 255, 255));
-  RECT rect = {x, y, x + getWidth(), y + getHeight()};
+  RECT rect = {x, y, x + GetWidth(), y + GetHeight()};
   FillRect(hdc, &rect, brush);
   DeleteObject(brush);
 }
 
-void Rockets::hide() {
+void Rockets::Hide() {
   HBRUSH brush = CreateSolidBrush(RGB(0, 0, 0));
-  RECT rect = {x, y, x + getWidth(), y + getHeight()};
+  RECT rect = {x, y, x + GetWidth(), y + GetHeight()};
   FillRect(hdc, &rect, brush);
   DeleteObject(brush);
 }

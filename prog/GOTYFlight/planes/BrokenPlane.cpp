@@ -3,7 +3,7 @@
 
 extern HDC hdc;
 
-void BrokenPlane::fuselage(bool f) {
+void BrokenPlane::Fuselage(bool f) {
   // Установка прерывистого пера для эффекта повреждений
   HPEN brokenPen;
   if (f) brokenPen = CreatePen(PS_DASH, 2, RGB(100, 100, 100));
@@ -115,7 +115,7 @@ void BrokenPlane::fuselage(bool f) {
   DeleteObject(fuelPen);
 }
 
-void BrokenPlane::wings(bool f) {
+void BrokenPlane::Wings(bool f) {
     HPEN brokenPen;
   if (f) brokenPen = CreatePen(PS_DASH, 2, RGB(100, 100, 100));
   else brokenPen = CreatePen(PS_DASH, 2, RGB(0, 0, 0));
@@ -133,7 +133,7 @@ void BrokenPlane::wings(bool f) {
   DeleteObject(brokenPen);
 }
 
-void BrokenPlane::hvost(bool f) {
+void BrokenPlane::Hvost(bool f) {
   HPEN brokenPen;
   if (f) brokenPen = CreatePen(PS_DASH, 2, RGB(100, 100, 100));
   else brokenPen = CreatePen(PS_DASH, 2, RGB(0, 0, 0));
@@ -181,10 +181,10 @@ void BrokenPlane::hvost(bool f) {
 }
 
 BrokenPlane::BrokenPlane(int _x, int _y) : Plane(_x, _y) {
-  setHeight(80);
-  setWidth(120);
-  setCollisionX(-70);
-  setCollisionY(0);
+  SetHeight(80);
+  SetWidth(120);
+  SetCollisionX(-70);
+  SetCollisionY(0);
 }
 
 BrokenPlane::~BrokenPlane() {}

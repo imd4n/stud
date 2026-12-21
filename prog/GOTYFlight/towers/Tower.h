@@ -7,23 +7,23 @@
 class Tower : public Obstacle {
 public:
   Tower(int _x = 0, int _y = 0);
-  virtual ~Tower();
+  ~Tower() override;
 
-  virtual void show() override;
-  virtual void hide() override;
+  void Show() override;
+  void Hide() override;
 
-  int getID() override { return TOWER_ID; }
+  int GetID() override { return TOWER_ID; }
 };
 
 // Упрощённый дом: только контур, без этажей и окон.
 class SmallTower : public Tower {
 public:
   SmallTower(int _x = 0, int _y = 0);
-  virtual ~SmallTower() = default;
+  ~SmallTower() override = default;
 
-  void show() override;
-  void hide() override;
-  int getID() override { return SMALL_TOWER_ID; }
+  void Show() override;
+  void Hide() override;
+  int GetID() override { return SMALL_TOWER_ID; }
 };
 
 #endif
