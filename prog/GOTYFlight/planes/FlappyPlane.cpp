@@ -30,7 +30,7 @@ void FlappyPlane::MoveSideways(int direction) {
     newX = startX - maxOffset;
   else if (newX > startX + maxOffset)
     newX = startX + maxOffset;
-  SetX(newX);
+  MoveTo(newX, GetY());
 }
 
 void FlappyPlane::Update(int groundY, bool invincible) {
@@ -56,7 +56,7 @@ void FlappyPlane::Update(int groundY, bool invincible) {
   const int halfOnScreen = GetHeight() / 2 + GetWidth() / 2 - 5;
   if (newY + halfOnScreen >= groundY) {
     newY = groundY - halfOnScreen;
-    SetY(newY);
+    MoveTo(GetX(), newY);
     preciseY = newY;
     // В режиме бессмертия можно даже приземлиться и взлететь снова.
     if (!invincible) {
@@ -67,7 +67,7 @@ void FlappyPlane::Update(int groundY, bool invincible) {
     return;
   }
 
-  SetY(newY);
+  MoveTo(GetX(), newY);
 }
 
 void FlappyPlane::Crash() { crashed = true; }

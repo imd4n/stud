@@ -142,9 +142,9 @@ int RightmostTowerRight() {
 
 // Ушедшую за экран башню возвращаем справа и сбрасываем ей «пролёт».
 void RecycleTower(int index) {
-  obstacles[index]->SetX(RightmostTowerRight() +
-                         RandomGap(obstacles[index]->GetWidth()));
-  obstacles[index]->SetY(playAreaBottom); // основание всегда стоит на земле
+  int newX = RightmostTowerRight() +
+             RandomGap(obstacles[index]->GetWidth());
+  obstacles[index]->MoveTo(newX, playAreaBottom); // основание всегда на земле
   obstacleScored[index] = false;
 }
 
@@ -404,9 +404,11 @@ int main() {
       lastTime = now;
       frameCounter++;
 
-      // Переключаем глобальный hdc на буфер и копируем статический фон.
+      // Переключаем глобальный hdc на кадровый буфер. Статический фон
+      // копируется ниже, после перемещения объектов: движение выполняется
+      // через MoveTo() (Hide -> координаты -> Show), и эти промежуточные
+      // штрихи на кадровом буфере стирает последующая копия фона.
       hdc = hdcFrame;
-      BitBlt(hdcFrame, 0, 0, bufW, bufH, hdcBack, 0, 0, SRCCOPY);
 
       // Магия держится до истечения таймера; в этот период мы неуязвимы.
       const bool magicActive = now < magicEndTime;
@@ -517,6 +519,10 @@ int main() {
       // ниже при отрисовке: BrokenPlane не создаётся после удара.
 
       // ---------- ОТРИСОВКА ----------
+      // Кадр пересобирается из статического фона, затем объекты рисуются
+      // заново (самолёт и ракета - с поворотом матрицей GDI).
+      BitBlt(hdcFrame, 0, 0, bufW, bufH, hdcBack, 0, 0, SRCCOPY);
+
       // Один цикл по всей ветви Obstacle; ракета дополнительно повёрнута.
       for (int i = 0; i < MAX_OBSTACLES; i++) {
         if (obstacles[i] == nullptr)
@@ -537,6 +543,8 @@ int main() {
         currentPlaneIndex = activePlane;
       }
       // Синхронизируем неактивные скины с самолётом с физикой полёта.
+      // Через SetX/SetY, а не MoveTo: MoveTo безусловно вызвал бы Show()
+      // неактивного скина, а активный скин рисуется повёрнутым в DrawRotated.
       planes[PLANE_MAGIC]->SetX(bird->GetX());
       // Совмещаем центр вращения магического спрайта с обычным.
       planes[PLANE_MAGIC]->SetY(bird->GetY() + bird->GetHeight() / 2 -

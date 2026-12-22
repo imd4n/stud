@@ -4,7 +4,7 @@ Obstacle::Obstacle(int _x, int _y) : Point(_x, _y) {}
 
 Obstacle::~Obstacle() {}
 
-void Obstacle::MoveLeft(int speed) { SetX(GetX() - speed); }
+void Obstacle::MoveLeft(int speed) { MoveTo(GetX() - speed, GetY()); }
 
 void Obstacle::SetWidth(int newWidth) { width = newWidth; }
 void Obstacle::SetHeight(int newHeight) { height = newHeight; }
